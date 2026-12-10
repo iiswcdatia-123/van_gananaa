@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "VanGananaa – Digital Forest & Vegetation Inventory",
+  "short_name": "VanGananaa",
+  "description": "Offline field app for forest vegetation inventory: trees, shrubs and herbs in nested plots, GPS, aspect and slope, density, basal area, biomass, IVI and Excel export. ICAR-IISWC Research Centre, Datia.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#eef3ef",
+  "theme_color": "#205e40",
+  "categories": ["education", "productivity", "utilities"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Start a new location", "short_name": "New location", "url": "./?action=new", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "Export to Excel", "short_name": "Export", "url": "./?action=export", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]}
+  ],
+  "screenshots": [
+    {"src": "screenshot-1.png", "sizes": "800x1600", "type": "image/png", "form_factor": "narrow", "label": "Home: locations and plot layout"},
+    {"src": "screenshot-2.png", "sizes": "800x1600", "type": "image/png", "form_factor": "narrow", "label": "Shrub entry with girth or diameter"},
+    {"src": "screenshot-3.png", "sizes": "800x1600", "type": "image/png", "form_factor": "narrow", "label": "Field record check and summary"}
+  ]
+}
