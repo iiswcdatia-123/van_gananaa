@@ -606,14 +606,14 @@ async function phSaveAll(locs){const ps=locs.flatMap(L=>L.photos||[]);if(!ps.len
   if(isIOS&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){}return}
   toast(`Saving ${files.length} photo${files.length>1?'s':''}…`);for(const f of files){phDownload(f,f.name);await new Promise(r=>setTimeout(r,450))}}
 // --- the stamp: a compact panel. Portrait: band along the bottom. Landscape: panel in the calmer bottom corner (left or right). ---
-function phStamp(x,W,H,m){const land=W>H*1.05,u=Math.min(W,H)/1000,hasH=m.heading!=null;
+function phStamp(x,W,H,m){const land=W>H*1.05,/* portrait uses the same corner panel, a little wider */u=Math.min(W,H)/1000,hasH=m.heading!=null;
   const F=(wt,px)=>`${wt} ${Math.max(8,Math.round(px*u))}px Inter,"Segoe UI",Roboto,Arial,sans-serif`;
   const dm=(v,p,n)=>`${Math.abs(v).toFixed(5)}° ${v>=0?p:n}`,tz=/^IST/.test(m.tz)?'IST':m.tz;
   const W1='#fff',G1='#DCEBDD',Y1='#E0B84A',seg=(t,w,z,c)=>({t,w,z,c});
   const terr=[m.aspect?`Aspect ${m.aspect}`:'',m.slope!=null?`Slope ${m.slope}°`:''].filter(Boolean).join('  ·  ');
   const when=`${m.date}  ${m.time} ${tz}`,obs=`Observer: ${m.observer||'—'}`;
   let lines;
-  if(land)lines=[[seg(m.loc,800,38,W1)],m.landuse&&[seg(m.landuse,500,24,G1)],m.place&&[seg(m.place,500,24,G1)],
+  if(true)lines=[[seg(m.loc,800,38,W1)],m.landuse&&[seg(m.landuse,500,24,G1)],m.place&&[seg(m.place,500,24,G1)],
     ...(m.lat!=null?[[seg(`Lat ${dm(m.lat,'N','S')}`,700,26,W1)],[seg(`Long ${dm(m.lon,'E','W')}`,700,26,W1)]]:[[seg('No coordinates',600,24,W1)]]),
     [seg([m.acc!=null?`±${m.acc} m`:'',m.alt!=null?`Alt ${m.alt} m`:''].filter(Boolean).join('  ·  '),500,24,G1)],terr&&[seg(terr,500,24,G1)],
     [seg(m.date,700,26,Y1),seg(`  ${m.time} ${tz}`,700,26,W1)],[seg(obs,500,24,W1)]];
@@ -622,12 +622,12 @@ function phStamp(x,W,H,m){const land=W>H*1.05,u=Math.min(W,H)/1000,hasH=m.headin
     terr&&[seg(terr,500,25,G1)],[seg(when,700,26,Y1),seg(`   ${obs}`,500,25,W1)]];
   lines=lines.filter(l=>l&&l.length&&l.some(s=>s.t));
   const mw=l=>l.reduce((a,s)=>{x.font=F(s.w,s.z);return a+x.measureText(s.t).width},0),lh=l=>Math.max(...l.map(s=>s.z))*1.3*u;
-  const pad=22*u,mar=18*u,R=hasH?(land?46:56)*u:0,cw=hasH?R*2+20*u:0;
+  const pad=22*u,mar=18*u,R=hasH?46*u:0,cw=hasH?R*2+20*u:0;
   // fit: shrink a line (down to 75 %) and then cut it, so nothing runs out of the panel
   const fitL=(l,max)=>{let k=1;while(k>.75&&mw(l)>max){k-=.03;l.forEach(s=>s.z*=.97)}if(mw(l)>max){const s=l[l.length-1];x.font=F(s.w,s.z);while(s.t.length>3&&mw(l)>max)s.t=s.t.slice(0,-2)+'…'}};
   let pw,ph,px,py,tx;
-  if(land){const maxW=W*.40-2*pad;lines.forEach((l,i)=>fitL(l,i<3&&hasH?maxW-cw:maxW));
-    pw=Math.min(W*.40,Math.max(...lines.map((l,i)=>mw(l)+(i<3&&hasH?cw:0)))+2*pad);ph=lines.reduce((a,l)=>a+lh(l),0)+2*pad-6*u;
+  if(true){const fr=land?.40:.62,maxW=W*fr-2*pad;lines.forEach((l,i)=>fitL(l,i<3&&hasH?maxW-cw:maxW));
+    pw=Math.min(W*fr,Math.max(...lines.map((l,i)=>mw(l)+(i<3&&hasH?cw:0)))+2*pad);ph=lines.reduce((a,l)=>a+lh(l),0)+2*pad-6*u;
     // calmer bottom corner: less detail = fewer edges
     const side=(()=>{try{const sw=96,sh=Math.round(96*H/W),c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d');g.drawImage(x.canvas,0,0,sw,sh);
       const d=g.getImageData(0,0,sw,sh).data,e=(x0,x1,y0)=>{let s=0;for(let yy=y0;yy<sh-1;yy++)for(let xx=x0;xx<x1-1;xx++){const i=(yy*sw+xx)*4,j=i+4,k=i+sw*4;const L=d[i]+d[i+1]+d[i+2];s+=Math.abs(L-d[j]-d[j+1]-d[j+2])+Math.abs(L-d[k]-d[k+1]-d[k+2])}return s};
@@ -638,7 +638,7 @@ function phStamp(x,W,H,m){const land=W>H*1.05,u=Math.min(W,H)/1000,hasH=m.headin
   x.save();x.fillStyle='rgba(12,30,20,.66)';rr(px,py,pw,ph,16*u);x.fill();x.fillStyle=Y1;x.fillRect(px+16*u,py,pw-32*u,4*u);x.restore();
   let y=py+pad;x.save();x.textBaseline='alphabetic';x.textAlign='left';
   lines.forEach(l=>{const h=lh(l);y+=h*.78;let xx=tx;l.forEach(s=>{x.font=F(s.w,s.z);x.fillStyle=s.c;x.fillText(s.t,xx,y);xx+=x.measureText(s.t).width});y+=h*.22});x.restore();
-  if(hasH){const cx=land?px+pw-pad-R:px+pad+R,cy=land?py+pad+R+4*u:py+ph/2-8*u;x.save();
+  if(hasH){const cx=px+pw-pad-R,cy=py+pad+R+4*u;x.save();
     x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2.5*u;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
     for(let a=0;a<360;a+=45){const q=(a-90)*Math.PI/180;x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2*u;x.beginPath();x.moveTo(cx+Math.cos(q)*R,cy+Math.sin(q)*R);x.lineTo(cx+Math.cos(q)*R*.85,cy+Math.sin(q)*R*.85);x.stroke()}
     x.textAlign='center';x.textBaseline='middle';x.font=F(700,R/u*.3);x.fillStyle='#ff7a6b';x.fillText('N',cx,cy-R*.62);
