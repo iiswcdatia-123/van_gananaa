@@ -472,8 +472,15 @@ function sendToVM(locs){
   if(!locs.length){toast('No locations to send yet.');return}
   if(!window.XLSX){toast('Excel library did not load.');return}
   if(!navigator.onLine){vmFallback(locs,'VanMaapan needs an internet connection, and this phone is offline now.');return}
-  const name=fname(locs),buf=XLSX.write(buildBook(locs),{bookType:'xlsx',type:'array'});
-  let w=null;try{w=window.open(VM_URL+'?from=vangananaa#analyse','vanmaapan')}catch(e){}
+  const name=fname(locs),wb=buildBook(locs);
+  // only the sheets VanMaapan reads, to keep the link short
+  wb.SheetNames=wb.SheetNames.filter(n=>['Read me','Locations','Shrubs','Herbs','Estimator input'].includes(n));
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});
+  // The data travel inside the link after '#': browsers never send that part to any server.
+  let b64='';{const u=new Uint8Array(buf);let bin='';for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));b64=btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  const url=b64.length<900000?`${VM_URL}#vgname=${encodeURIComponent(name)}&vgdata=${b64}`:VM_URL+'?from=vangananaa#analyse';
+  let w=null;try{w=window.open(url,'_blank')}catch(e){}
+  if(!w&&b64.length<900000){location.href=url;return}
   if(!w){vmFallback(locs,'The browser did not allow VanMaapan to open from here.');return}
   let sent=false,done=false;const t0=Date.now();
   const stop=()=>{clearInterval(ping);window.removeEventListener('message',on)};

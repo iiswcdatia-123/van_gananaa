@@ -7,7 +7,7 @@
 // • Field records are kept in the phone's browser storage, not here, so updates never touch them.
 // • Requests to Google (usage count, Drive backup, sign-in) are not intercepted.
 // =============================================================
-const VERSION = '0fd717a9c2';
+const VERSION = '3c295b2373';
 const APP = 'vg-app-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
