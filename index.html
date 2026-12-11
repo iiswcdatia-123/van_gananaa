@@ -673,7 +673,7 @@ function vmCard(){return `<div class="vmcard"><img src="${VM_EMB}" alt="VanMaapa
 async function vmPhotos(locs){const out=[];for(const L of locs)for(const p of (L.photos||[])){const r=await phGet(p.id);if(!r||!r.blob)continue;
   try{const bm=await createImageBitmap(r.blob),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
     c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.85));
-    out.push({file:p.file,loc:L.name,date:p.date,time:p.time,tz:p.tz,lat:p.lat,lon:p.lon,acc:p.acc,alt:p.alt,heading:p.heading,place:p.place||'',w:c.width,h:c.height,buf:await b.arrayBuffer()})}catch(e){}}
+    out.push({file:p.file,loc:L.name,date:p.date,time:p.time,tz:p.tz,lat:p.lat,lon:p.lon,acc:p.acc,alt:p.alt,heading:p.heading,place:p.place||'',landuse:L.landuse||'',w:c.width,h:c.height,buf:await b.arrayBuffer()})}catch(e){}}
   return out}
 function vmSumCard(L){return `<div class="vmcard"><img src="${VM_EMB}" alt="VanMaapan emblem" width="54" height="54"><div class="vmt"><b>Biomass, carbon and diversity</b><span>Analyse ${esc(L.name)}${db.locs.length>1?`, or several locations together,`:''} in <b>VanMaapan</b>: biomass, carbon stock, IVI and diversity, with a full report.</span></div><div class="vmb"><button class="btn p" id="vmSumGo" type="button">${ic('share')} Send to VanMaapan</button></div></div>`}
 // choose which locations go to VanMaapan (all ticked from Home, this one from a location's Summary)
