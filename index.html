@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VanGananaa">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>window.VG_LOG_ENDPOINT='https://script.google.com/macros/s/AKfycbxAX63tu3Db2buRw1zaQN7tfkSkgPuW52l-3dOS0LghbEmERfwkTUzbvNak-wjzaVUvSQ/exec';window.VG_GOOGLE_CLIENT_ID='807296150022-3c6br7488pb7uqkiambi1s7kd2eq89tn.apps.googleusercontent.com';window.VG_APP_URL='https://vangananaa.watershedpro.in/';</script>
+<script>window.VG_LOG_ENDPOINT='';window.VG_GOOGLE_CLIENT_ID='';window.VG_APP_URL='https://vangananaa.watershedpro.in/';</script>
 <script src="config.js"></script>
 <style>
 /* VOICE calm, exact, field-ready · IDEA the surveyor's waterproof notebook, bound in institute green with a gold edge · PICTURE contour lines, the nested plot sketch, the aspect rose, the live tally
@@ -39,6 +39,20 @@ svg{display:block}
 .afoot p small+small{margin-top:4px}.afoot .lnk{color:#e3f1e7}
 .citebox{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper2);font-size:14px;line-height:1.5;user-select:text;overflow-wrap:anywhere}.citebox.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:pre-wrap}
 .seg{flex-wrap:wrap}
+.slm{display:grid;grid-template-columns:1fr 1fr;gap:10px}.slm div{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}.slm b{display:block;font-size:34px;font-weight:800}.slm span{font-size:13px;color:var(--mute)}
+.terrain .btn.p#slm{margin-bottom:8px}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:12px}
+.phth{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--paper2) center/cover no-repeat;position:relative;padding:0;cursor:pointer}
+.phth span{position:absolute;left:4px;bottom:4px;background:#000a;color:#fff;font-size:11px;padding:1px 5px;border-radius:6px}.phth.gone{opacity:.45}
+.phbig{width:100%;max-height:55vh;object-fit:contain;border-radius:10px;background:#000}
+.cam{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column}
+.cam video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+.camtop{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:linear-gradient(#000b,#0000);color:#fff;font-size:14px}
+.camtop b{font-size:16px;margin-right:auto}.camtop span{background:#0007;padding:3px 9px;border-radius:99px}
+.camnote{flex:1;display:grid;place-items:center;color:#fff;text-align:center;padding:30px;margin:0;font-size:16px}
+.cambar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:16px 14px calc(env(safe-area-inset-bottom) + 18px);background:#000}
+.cambar .btn{min-height:44px;font-size:14px}.cambar label.btn{justify-self:end}
+.shut{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000;cursor:pointer}.shut:active{transform:scale(.94)}
 </style>
 
 </head>
@@ -286,6 +300,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 
 // ---------- icons ----------
 const P={
+camera:'<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/>',
 tree:'<path d="M12 2 6.5 9.5h3L5 15.5h6V22h2v-6.5h6l-4.5-6h3z" fill="currentColor" stroke="none"/>',
 shrub:'<circle cx="7.5" cy="13" r="4.2"/><circle cx="16.5" cy="13" r="4.2"/><circle cx="12" cy="8.5" r="4.6"/><path d="M12 15v7M8 22h8"/>',
 herb:'<path d="M12 22V9M12 13c-3-1-5-4-5-8 3 1 5 4 5 8zM12 16c3-1 5-3.5 5-7.5-3 1-5 3.5-5 7.5zM5 22c0-3-1-5-3-6M19 22c0-3 1-5 3-6"/>',
@@ -460,6 +475,156 @@ function render(){const L=curL();if(!L)return home();
   $$('[data-nav]').forEach(b=>b.onclick=()=>{const t=b.dataset.nav;if(t==='home')return home();view.tab=t;render();window.scrollTo(0,0)})}
 function footer(){return `<footer class="afoot"><div class="fl"><div><b>ICAR – Indian Institute of Soil and Water Conservation</b><span>Research Centre, Datia, Madhya Pradesh</span></div><span class="ilogo"><img src="${$('#icarLogo').src}" alt="ICAR logo"></span></div><p>VanGananaa (वनगणना) · Digital Forest &amp; Vegetation Inventory<small>© ${new Date().getFullYear()} ICAR-IISWC, Research Centre, Datia. All rights reserved.</small><small><a class="lnk" href="${VM_URL}" target="_blank" rel="noopener">VanMaapan biomass &amp; carbon estimator ↗</a> · <button class="lnk" type="button" data-vgcite>How to cite</button>${window.vgStatsLink?vgStatsLink():''}</small></p></footer>`}
 
+// ---------- field photos: stamped and geotagged (kept in the app, saved to the phone) ----------
+let PHDB=null;
+function phDB(){return PHDB||(PHDB=new Promise((ok,no)=>{const r=indexedDB.open('vg-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function phTx(mode,fn){const d=await phDB();return new Promise((ok,no)=>{const t=d.transaction('p',mode),st=t.objectStore('p');let out;const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error)})}
+const phPut=rec=>phTx('readwrite',st=>st.put(rec)),phGet=id=>phTx('readonly',st=>st.get(id)).catch(()=>null),phDel=id=>phTx('readwrite',st=>st.delete(id)).catch(()=>{});
+const phCount=locs=>locs.reduce((a,L)=>a+(L.photos||[]).length,0);
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// --- motion sensors: device orientation -> earth frame (x east, y north, z up) ---
+const Ori={a:null,b:null,g:null,abs:false,wch:null,absSeen:false,on:false,t:0,
+  h(e){if(e.type==='deviceorientationabsolute')Ori.absSeen=true;else if(Ori.absSeen&&e.webkitCompassHeading==null)return;
+    if(e.beta==null)return;let a=e.alpha,abs=e.type==='deviceorientationabsolute'||!!e.absolute;
+    if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0){Ori.wch=e.webkitCompassHeading;a=(360-e.webkitCompassHeading)%360;abs=true}
+    Ori.a=a;Ori.b=e.beta;Ori.g=e.gamma||0;Ori.abs=abs&&a!=null;Ori.t=Date.now()},
+  async start(){if(this.on)return true;let ok=true;
+    if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){try{ok=(await DeviceOrientationEvent.requestPermission())==='granted'}catch(e){ok=false}}
+    addEventListener('deviceorientationabsolute',Ori.h);addEventListener('deviceorientation',Ori.h);this.on=true;this.denied=!ok;return true},
+  stop(){removeEventListener('deviceorientationabsolute',Ori.h);removeEventListener('deviceorientation',Ori.h);Object.assign(this,{on:false,a:null,b:null,g:null,wch:null,absSeen:false,t:0})},
+  z(){const d=Math.PI/180,a=(this.a||0)*d,b=this.b*d,g=this.g*d,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+    return {x:cG*sA*sB+cA*sG,y:sA*sG-cA*cG*sB,z:cB*cG}}, // screen normal in earth frame
+  camHeading(){if(this.b==null||!this.abs||Date.now()-this.t>3000)return null;
+    if(isIOS&&this.wch!=null&&Math.abs(this.b)>45)return Math.round(this.wch)%360;
+    const z=this.z(),hx=-z.x,hy=-z.y;if(Math.hypot(hx,hy)<.25)return null;return Math.round((Math.atan2(hx,hy)*180/Math.PI+360)%360)%360},
+  surface(){if(this.b==null||Date.now()-this.t>3000)return null;const z=this.z(),sg=z.z<0?-1:1,slope=Math.acos(Math.min(1,Math.abs(z.z)))*180/Math.PI;
+    let asp=null;if(this.abs&&slope>=1.5)asp=(Math.atan2(sg*z.x,sg*z.y)*180/Math.PI+360)%360;return {slope,asp}}};
+const cmean=a=>{let x=0,y=0;a.forEach(v=>{x+=Math.sin(v*Math.PI/180);y+=Math.cos(v*Math.PI/180)});return (Math.atan2(x,y)*180/Math.PI+360)%360};
+function slopeDlg(){const L=curL();let buf=[],t0=Date.now(),res=null;
+  const d=sheet(`<h3>Measure aspect and slope</h3><p class="muted" style="margin:0 0 10px">Lay the phone flat on the ground, or on a clipboard resting on the slope, screen up. It can point in any direction. Keep it still for 3 seconds.</p>
+   <div class="slm"><div><b id="smS">…</b><span>slope</span></div><div><b id="smA">…</b><span>aspect (the slope faces)</span></div></div><p class="muted small" id="smN" style="margin:8px 0 0">Reading the sensors…</p>
+   <div class="foot"><button class="btn p" id="smU" type="button" disabled>Use these values</button><button class="btn" id="smX" type="button">Cancel</button></div>`,()=>{clearInterval(tm);Ori.stop()});
+  const note=t=>{const n=$('#smN');if(n)n.textContent=t};let tm=null;
+  $('#smX').onclick=()=>d.close();
+  $('#smU').onclick=()=>{if(!res)return;L.slope=Math.round(res.slope);if(res.slope<2){L.aspect='Flat';L.aspDeg=''}else if(res.asp!=null){L.aspDeg=Math.round(res.asp)%360;L.aspect=ASP[Math.round(L.aspDeg/45)%8]}
+    L.slopeSrc='sensor';save();d.close();render();toast(`Slope ${L.slope}°${res.asp!=null&&res.slope>=2?`, aspect ${L.aspect} ${L.aspDeg}°`:res.slope<2?', flat':''} saved.`)};
+  Ori.start().then(ok=>{if(!ok){note('Motion sensors are not allowed here. Type the values instead.');return}
+    tm=setInterval(()=>{const r=Ori.surface();if(!r){if(Date.now()-t0>3500)note(Ori.denied?'Motion sensors are not allowed for this app. Allow them in the browser settings, or type the values.':'No tilt reading on this device. Type the values instead.');return}
+      buf.push(r);if(buf.length>12)buf.shift();const sl=buf.map(v=>v.slope),m=sl.reduce((a,b)=>a+b,0)/sl.length,sd=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/sl.length);
+      const as=buf.filter(v=>v.asp!=null).map(v=>v.asp),am=as.length>=buf.length/2?cmean(as):null;
+      $('#smS').textContent=`${m.toFixed(1)}°`;$('#smA').textContent=m<2?'Flat':am==null?'—':`${ASP[Math.round(am/45)%8]} ${Math.round(am)%360}°`;
+      const steady=buf.length>=10&&sd<1.2;res=steady?{slope:m,asp:m<2?null:am}:null;$('#smU').disabled=!steady;
+      note(steady?(am==null&&m>=2?'Steady. This phone has no compass reading, so only the slope can be measured; tap the rose for the aspect.':'Steady. Tap "Use these values".'):'Hold still…')},250)})}
+// --- camera ---
+function phMeta(L,fix,heading){const d=new Date(),o=-d.getTimezoneOffset(),pad=n=>String(Math.abs(n)).padStart(2,'0'),tzs=`${o<0?'-':'+'}${pad(Math.trunc(o/60))}:${pad(o%60)}`;
+  const good=fix&&fix.acc<=60&&Date.now()-fix.t<120000;
+  return {loc:L.name,landuse:L.landuse||'',place:L.place||'',lat:good?fix.lat:num(L.lat),lon:good?fix.lon:num(L.lon),acc:good?Math.round(fix.acc):num(L.acc),
+    alt:good&&fix.alt!=null?Math.round(fix.alt):num(L.elev),aspect:L.aspect==='Flat'?'Flat':L.aspect?(L.aspect+(L.aspDeg!==''&&L.aspDeg!=null?` ${L.aspDeg}°`:'')):'',slope:num(L.slope),
+    heading,observer:L.observer||'',ts:d.getTime(),date:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),time:d.toTimeString().slice(0,8),
+    tz:o===330?'IST (GMT+05:30)':`GMT${tzs}`,tzs,src:good?'gps':'location'}}
+async function phPlace(L,m){if(m.place||m.lat==null||!navigator.onLine)return;try{const c=new AbortController();setTimeout(()=>c.abort(),3500);
+  const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${m.lat}&longitude=${m.lon}&localityLanguage=en`,{signal:c.signal})).json();
+  const p=[j.locality||j.city,j.principalSubdivision,j.countryName].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');if(p){m.place=p;L.place=p}}catch(e){}}
+function photoDlg(L){let stream=null,fix=null,watch=null,closed=false,tapHeading=null;
+  const w=document.createElement('div');w.className='cam';w.innerHTML=`<video playsinline muted autoplay></video><div class="camtop"><b>${esc(L.name)}</b><span id="camG">Getting GPS…</span><span id="camH"></span></div><p class="camnote" id="camN" hidden></p>
+   <div class="cambar"><button class="btn" id="camX" type="button">Cancel</button><button class="shut" id="camS" type="button" aria-label="Take photo"></button><label class="btn" id="camF">Phone camera<input type="file" accept="image/*" capture="environment" hidden></label></div>`;
+  document.body.append(w);document.body.style.overflow='hidden';const v=w.querySelector('video');
+  const close=()=>{closed=true;if(stream)stream.getTracks().forEach(t=>t.stop());if(watch!=null)navigator.geolocation.clearWatch(watch);clearInterval(ht);Ori.stop();w.remove();if(!document.querySelector('.dlg'))document.body.style.overflow=''};
+  w.querySelector('#camX').onclick=close;
+  Ori.start();
+  if(navigator.geolocation)watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;fix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude,t:Date.now()};const g=w.querySelector('#camG');if(g)g.textContent=`GPS ± ${Math.round(c.accuracy)} m`},
+    ()=>{const g=w.querySelector('#camG');if(g)g.textContent=num(L.lat)!=null?'No GPS fix: the location’s coordinates will be used':'No GPS fix'},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  const ht=setInterval(()=>{const h=Ori.camHeading(),el=w.querySelector('#camH');if(el)el.textContent=h==null?'':`Facing ${h}° ${ASP[Math.round(h/45)%8]}`},400);
+  const noLive=msg=>{v.hidden=true;w.querySelector('#camS').hidden=true;const n=w.querySelector('#camN');n.hidden=false;n.textContent=msg};
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}}})
+    .then(st=>{if(closed){st.getTracks().forEach(t=>t.stop());return}stream=st;v.srcObject=st}).catch(()=>noLive('The camera could not be opened inside the app. Use "Phone camera" below; the photo is stamped the same way.'))}
+  else noLive('Use "Phone camera" below; the photo is stamped the same way.');
+  w.querySelector('#camS').onclick=async()=>{if(!v.videoWidth){toast('The camera is still starting…');return}
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const h=Ori.camHeading(),f=fix;close();phFinish(L,c,phMeta(L,f,h))};
+  const fi=w.querySelector('input');w.querySelector('#camF').addEventListener('click',()=>{tapHeading=Ori.camHeading()});
+  fi.onchange=async()=>{const file=fi.files[0];if(!file)return;const f=fix,h=tapHeading;close();
+    try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'});phFinish(L,bm,phMeta(L,f,h))}catch(e){toast('This photo could not be read.')}}}
+async function phFinish(L,src,m){toast('Stamping the photo…');await phPlace(L,m);
+  const W0=src.width,H0=src.height,k=Math.min(1,3200/Math.max(W0,H0)),W=Math.round(W0*k),H=Math.round(H0*k);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src,0,0,W,H);if(src.close)try{src.close()}catch(e){}
+  phStamp(x,W,H,m);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));const jpg=phExif(new Uint8Array(await blob.arrayBuffer()),m);
+  const d=new Date(m.ts),p2=n=>String(n).padStart(2,'0');
+  const file=`${L.name.replace(/[^\w-]+/g,'_')}_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.jpg`;
+  const id=uid(),rec={id,file,date:m.date,time:m.time,tz:m.tz,lat:m.lat!=null?+m.lat.toFixed(6):null,lon:m.lon!=null?+m.lon.toFixed(6):null,acc:m.acc,alt:m.alt,heading:m.heading,place:m.place,ts:m.ts};
+  const b=new Blob([jpg],{type:'image/jpeg'});
+  try{await phPut({id,blob:b});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){toast('Could not keep the photo in the app (phone storage full?). It will still be saved to the phone.')}
+  (L.photos=L.photos||[]).push(rec);save();if(curL()===L&&view.tab==='details')render();
+  if(!isIOS)phDownload(b,file);phView(L,rec,b,true)}
+function phDownload(b,file){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function phShare(b,file){const f=new File([b],file,{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else phDownload(b,file)}
+function phView(L,p,blob,fresh){const show=b=>{const u=URL.createObjectURL(b);
+  const d=sheet(`<h3>${esc(p.file)}</h3>${fresh?`<p class="muted small" style="margin:0 0 8px">${isIOS?'Kept in the app. Tap "Save to Photos" to put it in your photo library.':'Kept in the app and saved to the phone (Downloads).'}</p>`:''}<img class="phbig" src="${u}" alt="Field photo">
+   <p class="muted small" style="margin:8px 0 0">${esc(p.date)} ${esc(p.time)} · ${p.lat!=null?`${p.lat}, ${p.lon}`:'no coordinates'}${p.heading!=null?` · facing ${p.heading}°`:''}</p>
+   <div class="grid g2" style="margin-top:12px"><button class="btn p" id="pvS" type="button">${ic('down')} ${isIOS?'Save to Photos':'Save to phone'}</button><button class="btn" id="pvH" type="button">${ic('share')} Share</button></div>
+   <div class="foot">${fresh?`<button class="btn" id="pvA" type="button">${ic('camera')} Take another</button>`:`<button class="btn del" id="pvD" type="button">${ic('trash')} Delete</button>`}<button class="btn" id="pvX" type="button">Done</button></div>`,()=>URL.revokeObjectURL(u));
+  $('#pvS').onclick=()=>isIOS?phShare(b,p.file):phDownload(b,p.file);$('#pvH').onclick=()=>phShare(b,p.file);$('#pvX').onclick=()=>d.close();
+  if($('#pvA'))$('#pvA').onclick=()=>{d.close();photoDlg(L)};
+  if($('#pvD'))$('#pvD').onclick=()=>confirmDlg(`Delete photo ${p.file} from the app? Copies already saved to the phone or Drive stay.`,()=>{L.photos=(L.photos||[]).filter(x=>x.id!==p.id);phDel(p.id);save();d.close();render()},'Delete')};
+  if(blob)show(blob);else phGet(p.id).then(r=>r&&r.blob?show(r.blob):toast('This photo is not on this phone (the record came from a backup).'))}
+async function phThumbs(L){const g=$('#phGrid');if(!g)return;const ps=(L.photos||[]).slice().reverse();if(!ps.length){g.innerHTML='<p class="muted small" style="margin:0 0 10px">No photos yet.</p>';return}
+  g.innerHTML=ps.map(p=>`<button type="button" class="phth" data-ph="${p.id}" title="${esc(p.file)}"><span>${esc(p.time.slice(0,5))}</span></button>`).join('');
+  g.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{const p=L.photos.find(x=>x.id===b.dataset.ph);if(p)phView(L,p,null,false)});
+  for(const p of ps){const r=await phGet(p.id),b=g.querySelector(`[data-ph="${p.id}"]`);if(!b)return;if(r&&r.blob){const u=URL.createObjectURL(r.blob);b.style.backgroundImage=`url(${u})`}else b.classList.add('gone')}}
+async function phSaveAll(locs){const ps=locs.flatMap(L=>L.photos||[]);if(!ps.length)return;
+  const files=[];for(const p of ps){const r=await phGet(p.id);if(r&&r.blob)files.push(new File([r.blob],p.file,{type:'image/jpeg'}))}
+  if(!files.length){toast('These photos are not on this phone.');return}
+  if(isIOS&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){}return}
+  toast(`Saving ${files.length} photo${files.length>1?'s':''}…`);for(const f of files){phDownload(f,f.name);await new Promise(r=>setTimeout(r,450))}}
+// --- the stamp (drawn for a 1600 px wide photo and scaled) ---
+function phStamp(x,W,H,m){const s=W/1600,bh=300*s,pad=24*s,bx=pad,by=H-bh-pad,bw=W-2*pad;
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  const F=(wt,px)=>`${wt} ${Math.round(px*s)}px Inter,"Segoe UI",Roboto,Arial,sans-serif`;
+  const fit=(t,max)=>{if(x.measureText(t).width<=max)return t;while(t.length>4&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+  x.save();x.fillStyle='rgba(12,30,20,.72)';rr(bx,by,bw,bh,22*s);x.fill();x.fillStyle='#E0B84A';x.fillRect(bx+22*s,by,bw-44*s,5*s);x.restore();
+  const hasH=m.heading!=null;
+  if(hasH){const cx=bx+150*s,cy=by+bh/2,R=105*s;x.save();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3*s;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
+    x.textAlign='center';x.textBaseline='middle';x.font=F(600,22);
+    [['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const q=(a-90)*Math.PI/180;x.fillStyle=t==='N'?'#ff7a6b':'#fff';x.fillText(t,cx+Math.cos(q)*(R-24*s),cy+Math.sin(q)*(R-24*s))});
+    for(let a=0;a<360;a+=15){const q=(a-90)*Math.PI/180,l=(a%45?6:12)*s;x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=2*s;x.beginPath();x.moveTo(cx+Math.cos(q)*R,cy+Math.sin(q)*R);x.lineTo(cx+Math.cos(q)*(R-l),cy+Math.sin(q)*(R-l));x.stroke()}
+    const q=(m.heading-90)*Math.PI/180;x.fillStyle='#E0B84A';x.beginPath();x.moveTo(cx+Math.cos(q)*(R-40*s),cy+Math.sin(q)*(R-40*s));x.lineTo(cx+Math.cos(q+2.6)*18*s,cy+Math.sin(q+2.6)*18*s);x.lineTo(cx+Math.cos(q-2.6)*18*s,cy+Math.sin(q-2.6)*18*s);x.fill();
+    x.font=F(700,22);x.fillStyle='#fff';x.fillText(`${m.heading}° ${ASP[Math.round(m.heading/45)%8]}`,cx,cy+48*s);
+    x.font=F(600,18);x.fillStyle='#E0B84A';x.fillText('CAMERA FACING',cx,by+30*s);x.restore()}
+  const tx=bx+(hasH?290:40)*s,rx=bx+bw-36*s,div=rx-370*s,maxw=div-24*s-tx;let y=by+78*s;
+  x.save();x.textAlign='left';x.textBaseline='alphabetic';
+  const dm=(v,p,n)=>`${Math.abs(v).toFixed(5)}° ${v>=0?p:n}`;
+  x.font=F(800,46);x.fillStyle='#fff';x.fillText(fit(m.loc,maxw),tx,y);
+  const l2=[m.place,m.landuse].filter(Boolean).join('  ·  ');y+=46*s;if(l2){x.font=F(500,28);x.fillStyle='#DCEBDD';x.fillText(fit(l2,maxw),tx,y)}
+  y+=56*s;x.font=F(700,32);x.fillStyle='#fff';x.fillText(fit(m.lat!=null?`Lat ${dm(m.lat,'N','S')}   Long ${dm(m.lon,'E','W')}${m.acc!=null?`   ±${m.acc} m`:''}`:'Coordinates not available',maxw),tx,y);
+  const l4=[m.alt!=null?`Altitude ${m.alt} m`:'',m.aspect?`Aspect ${m.aspect}`:'',m.slope!=null?`Slope ${m.slope}°`:''].filter(Boolean).join('   ·   ');
+  y+=48*s;if(l4){x.font=F(500,28);x.fillStyle='#DCEBDD';x.fillText(fit(l4,maxw),tx,y)}
+  x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2*s;x.beginPath();x.moveTo(div,by+40*s);x.lineTo(div,by+bh-40*s);x.stroke();
+  x.textAlign='right';y=by+82*s;x.font=F(800,40);x.fillStyle='#E0B84A';x.fillText(m.date,rx,y);
+  y+=52*s;x.font=F(700,38);x.fillStyle='#fff';x.fillText(m.time,rx,y);
+  y+=36*s;x.font=F(500,24);x.fillStyle='#DCEBDD';x.fillText(m.tz,rx,y);
+  if(m.observer){y+=48*s;x.fillStyle='#C9DCCB';x.fillText(fit(`Observer: ${m.observer}`,350*s),rx,y)}
+  x.restore()}
+// --- EXIF (GPS, date/time, direction) written into the JPEG ---
+function phExif(jpg,m){const enc=new TextEncoder(),u16=v=>[v>>8&255,v&255],u32=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255];
+  const A=t=>{const b=Array.from(enc.encode(String(t)));b.push(0);return{t:2,n:b.length,b}},B=a=>({t:1,n:a.length,b:a}),Lg=v=>({t:4,n:1,b:u32(v)});
+  const Rt=a=>{const b=[];a.forEach(([n,d])=>b.push(...u32(Math.max(0,Math.round(n))),...u32(d)));return{t:5,n:a.length,b}};
+  const ifd=(tags,start)=>{tags.sort((a,b)=>a[0]-b[0]);const size=2+tags.length*12+4,out=[...u16(tags.length)],data=[];
+    tags.forEach(([tag,v])=>{out.push(...u16(tag),...u16(v.t),...u32(v.n));if(v.b.length<=4){const p=v.b.slice();while(p.length<4)p.push(0);out.push(...p)}else{out.push(...u32(start+size+data.length));data.push(...v.b);if(data.length%2)data.push(0)}});
+    out.push(0,0,0,0);return out.concat(data)};
+  const d=new Date(m.ts),p2=n=>String(n).padStart(2,'0'),dt=`${d.getFullYear()}:${p2(d.getMonth()+1)}:${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  const desc=[m.loc,m.place,m.landuse].filter(Boolean).join(' - ');
+  const ifd0=(ex,gp)=>{const t=[[0x010E,A(desc)],[0x0132,A(dt)],[0x8769,Lg(ex)]];if(m.observer)t.push([0x013B,A(m.observer)]);if(gp!=null)t.push([0x8825,Lg(gp)]);return t};
+  const exT=[[0x9003,A(dt)],[0x9004,A(dt)],[0x9011,A(m.tzs)]];
+  const dms=v=>{v=Math.abs(v);const a=Math.floor(v),b=Math.floor((v-a)*60),c=((v-a)*60-b)*60;return[[a,1],[b,1],[c*10000,10000]]};
+  let gpT=null;if(m.lat!=null&&m.lon!=null){gpT=[[0,B([2,3,0,0])],[1,A(m.lat>=0?'N':'S')],[2,Rt(dms(m.lat))],[3,A(m.lon>=0?'E':'W')],[4,Rt(dms(m.lon))],
+    [7,Rt([[d.getUTCHours(),1],[d.getUTCMinutes(),1],[d.getUTCSeconds(),1]])],[0x1D,A(`${d.getUTCFullYear()}:${p2(d.getUTCMonth()+1)}:${p2(d.getUTCDate())}`)]];
+    if(m.alt!=null)gpT.push([5,B([m.alt<0?1:0])],[6,Rt([[Math.abs(m.alt)*100,100]])]);
+    if(m.heading!=null)gpT.push([0x10,A('M')],[0x11,Rt([[m.heading*100,100]])]);if(m.acc!=null)gpT.push([0x1F,Rt([[m.acc*100,100]])])}
+  const len0=ifd(ifd0(0,gpT?0:null),8).length,exS=8+len0,lenEx=ifd(exT.slice(),exS).length,gpS=exS+lenEx;
+  const tiff=[0x4D,0x4D,0,42,0,0,0,8,...ifd(ifd0(exS,gpT?gpS:null),8),...ifd(exT,exS),...(gpT?ifd(gpT,gpS):[])];
+  const app1=[0xFF,0xE1,...u16(tiff.length+8),0x45,0x78,0x69,0x66,0,0,...tiff];
+  let i=2;if(jpg[2]===0xFF&&jpg[3]===0xE0)i=4+(jpg[4]<<8|jpg[5]);
+  const out=new Uint8Array(2+app1.length+jpg.length-i);out.set([0xFF,0xD8]);out.set(app1,2);out.set(jpg.subarray(i),2+app1.length);return out}
 // ---------- VanMaapan: link, sending data, citation ----------
 const VM_URL='https://vanmaapan.watershedpro.in/',VM_ORIGIN='https://vanmaapan.watershedpro.in',VG_URL='https://vangananaa.watershedpro.in/',CITE_YEAR=2026,VM_REL='6.1';
 const VM_EMB='data:image/webp;base64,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';
@@ -607,7 +772,9 @@ function details(L){const nS=L.quads.filter(q=>q.layer==='shrub').length,nH=L.qu
    <p class="muted small" style="margin:8px 2px 0">Elevation fills in automatically: from the phone GPS, then from a terrain model when the phone is online (steadier than GPS height). Type your own value from an altimeter or toposheet if you have one; it will not be overwritten.</p></div>
   <div class="card">${sec('mount','Terrain','Tap the direction the slope faces')}
    <div class="terrain">${rose(L.aspect)}<div class="grid">${fld('aspDeg','Aspect °',L.aspDeg,'number','min="0" max="360" inputmode="decimal"','','')}${fld('slope','Slope °',L.slope,'number','min="0" max="90" inputmode="decimal"',sl==null?'':sl<5?'Flat to gentle':sl<15?'Moderate':sl<30?'Steep':'Very steep')}
-    <button class="btn" id="cmp" type="button">${ic('compass')} Read phone compass</button></div></div></div>
+    <button class="btn p" id="slm" type="button">${ic('mount')} Measure aspect and slope</button><button class="btn" id="cmp" type="button">${ic('compass')} Read phone compass</button>${L.slopeSrc==='sensor'?'<em class="muted small">Aspect and slope measured with the phone sensors</em>':''}</div></div></div>
+  <div class="card">${sec('camera','Field photos',`${(L.photos||[]).length} photo${(L.photos||[]).length===1?'':'s'} · stamped with location, coordinates, date and time`)}
+   <div class="phgrid" id="phGrid"></div><button class="btn p xl wide" id="phTake" type="button">${ic('camera')} Take photo</button></div>
   <div class="card">${sec('grid','Plot layout',`${nS} shrub and ${nH} herb quadrat${nH===1?'':'s'} recorded`)}
    ${plotSketch(L.tree,L.quads.find(q=>q.layer==='shrub')||db.settings.shrub,L.quads.find(q=>q.layer==='herb')||db.settings.herb,nS,nH)}
    <h4 class="sub">Tree plot shape and size</h4><div id="tShape"></div></div>
@@ -615,9 +782,10 @@ function details(L){const nS=L.quads.filter(q=>q.layer==='shrub').length,nH=L.qu
   <button class="btn del wide" id="delLoc" type="button">${ic('trash')} Delete this location</button>`;
   $$('#app [data-k]').forEach(i=>i.addEventListener('change',()=>{const k=i.dataset.k;if(k==='tl')L.tree.l=num(i.value);else if(k==='tw')L.tree.w=num(i.value);else L[k]=i.value;if(k==='elev')L.elevSrc=i.value===''?'':'manual';if((k==='lat'||k==='lon')&&num(L.lat)!=null&&num(L.lon)!=null)setTimeout(()=>autoElev(L,false),0);
     if(k==='aspDeg'&&i.value!==''){L.aspect=ASP[Math.round((((num(i.value)%360)+360)%360)/45)%8]}save();
+    if(k==='aspDeg'||k==='slope')L.slopeSrc='';
     if(['tl','tw','aspDeg','slope','lat','lon','elev','name','date','landuse'].includes(k))render()}));
   $$('.rose [data-a]').forEach(p=>p.addEventListener('click',()=>{L.aspect=p.dataset.a;if(L.aspect==='Flat')L.aspDeg='';else if(L.aspDeg!==''&&ASP[Math.round(num(L.aspDeg)/45)%8]!==L.aspect)L.aspDeg='';save();render()}));
-  mountShape($('#tShape'),L.tree,()=>{save();render()});$('#elAuto').onclick=()=>{L.elevSrc='';autoElev(L,true)};$('#gps').onclick=()=>getGPS(false);$('#cmp').onclick=compass;$('#delLoc').onclick=()=>confirmDlg(`Delete ${L.name} and all its records? This cannot be undone.`,()=>{db.locs=db.locs.filter(x=>x!==L);save();home()},'Delete')}
+  mountShape($('#tShape'),L.tree,()=>{save();render()});$('#elAuto').onclick=()=>{L.elevSrc='';autoElev(L,true)};$('#gps').onclick=()=>getGPS(false);$('#cmp').onclick=compass;$('#slm').onclick=slopeDlg;$('#phTake').onclick=()=>photoDlg(L);phThumbs(L);$('#delLoc').onclick=()=>confirmDlg(`Delete ${L.name} and all its records${(L.photos||[]).length?' and photos':''}? This cannot be undone.`,()=>{(L.photos||[]).forEach(p=>phDel(p.id));db.locs=db.locs.filter(x=>x!==L);save();home()},'Delete')}
 // elevation: phone GPS height first; when online, replaced by a terrain-model (DEM) value; a typed value is never overwritten automatically
 function autoElev(L,force){if(num(L.lat)==null||num(L.lon)==null){if(force)toast('Get or type the position first.');return}if(!force&&L.elevSrc==='manual')return;
   if(!navigator.onLine){if(force)toast('Offline: the terrain model needs internet. GPS height is used; you can type a value.');return}
@@ -738,7 +906,7 @@ function buildBook(locs){const XL=window.XLSX;const wb=XL.utils.book_new(),cf=db
   add('Tree species',rows);
   add('Understorey IVI',[['location','layer','species','local_name','family','plants','density_ha','quadrats_present','frequency_pct','basal_area_m2_ha','dry_biomass_Mg_ha','relative_density_pct','relative_frequency_pct','relative_dominance_pct','IVI'],
    ...locs.flatMap(L=>['shrub','herb'].flatMap(layer=>ivi(L,layer).map(x=>[L.name,layer,x.sp,locOf(x.sp),famOf(x.sp),x.n,r(x.dens,1),x.q,r(x.freq,1),r(x.baha,5),r(x.mg,5),r(x.rd,2),r(x.rf,2),r(x.rdo,2),r(x.ivi,2)])))]);
-  add('Estimator input',estimatorRows(locs));return wb}
+  add('Estimator input',estimatorRows(locs));const ph=[];locs.forEach(L=>(L.photos||[]).forEach(p=>ph.push([L.name,p.file,p.date,p.time,p.tz,p.lat??'',p.lon??'',p.acc??'',p.alt??'',p.heading??'',p.place||''])));if(ph.length)add('Photos',[['location','file','date','time','time_zone','latitude','longitude','gps_accuracy_m','altitude_m','camera_heading_deg','place'],...ph]);return wb}
 function estimatorRows(locs){const out=[['layer','land_use','plot_id','species','dbh_cm','height_m','count','basal_diameter_cm','fresh_weight_g','sample_fresh_g','sample_dry_g','dry_weight_g','location','remark']];
   locs.forEach(L=>{L.trees.forEach(t=>out.push(['tree',L.landuse,L.name,t.sp,r(dbhOf(t),2),num(t.h),num(t.n)||1,null,null,null,null,null,L.name,t.rem||'']));
     L.quads.forEach(q=>q.recs.forEach(x=>{const si=stemInfo(x);out.push([q.layer,L.landuse,`${L.name}-${q.name}`,x.sp,null,num(x.h),num(x.n)||(q.layer==='shrub'?1:null),r(si.mean,3),num(x.fw),num(x.sf),num(x.sd),num(x.dw),L.name,x.rem||''])}))});return out}
@@ -757,12 +925,14 @@ function exportDlg(L){const d=sheet(`<h3>Export and backup</h3><p class="muted" 
     <div class="grid g2"><button class="btn" id="x3" type="button">${ic('box')} Save backup</button><label class="btn" style="cursor:pointer">${ic('share')} Restore backup<input id="x4" type="file" accept=".json,application/json" hidden></label><button class="btn" id="x5" type="button">Estimator CSV</button><button class="btn" id="x6" type="button">Copy as CSV</button></div></fieldset>
    <fieldset class="fs"><legend>VanMaapan · biomass, carbon and diversity</legend><p class="muted small" style="margin:0 0 10px">Opens VanMaapan with this data already filled in (needs internet).</p>
     <div class="grid g2"><button class="btn p" id="xv" type="button">${ic('share')} Send all to VanMaapan</button>${L?`<button class="btn" id="xvl" type="button">${ic('share')} Send ${esc(L.name)}</button>`:''}</div></fieldset>
+   ${phCount(L?[L]:db.locs)?`<fieldset class="fs"><legend>Field photos</legend><button class="btn wide" id="xph" type="button">${ic('down')} Save ${phCount(L?[L]:db.locs)} photo${phCount(L?[L]:db.locs)===1?'':'s'} to the phone</button></fieldset>`:''}
    ${window.vgDriveExportHTML?vgDriveExportHTML():''}<div class="foot"><button class="btn" id="xX" type="button">Close</button></div>`);window.vgAfterExport&&vgAfterExport(d);
   const all=db.locs;$('#x1').onclick=()=>xlsSave(all,false);$('#x2').onclick=()=>xlsSave(all,true);if(L){$('#x1l').onclick=()=>xlsSave([L],false);$('#x2l').onclick=()=>xlsSave([L],true)}
   $('#x3').onclick=()=>saveBlob(`vanganana_backup_${today()}.json`,new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));
   $('#x5').onclick=()=>saveBlob(`inventory_estimator_input_${today()}.csv`,new Blob([csv(estimatorRows(all))],{type:'text/csv'}));
   $('#x6').onclick=()=>navigator.clipboard.writeText(csv(estimatorRows(all))).then(()=>toast('Copied. Paste into Excel.'),()=>toast('Copying was refused here.'));
   $('#x4').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(t=>{const j=JSON.parse(t);if(!j||!Array.isArray(j.locs))throw 0;const nw=j.locs.filter(x=>!db.locs.some(y=>y.id===x.id));confirmDlg(`Add ${nw.length} location${nw.length===1?'':'s'} from the backup? ${j.locs.length-nw.length} already here will be skipped.`,()=>{db.locs.push(...nw);migrate();save();d.close();home();toast('Backup restored.')},'Restore')}).catch(()=>toast('That file is not a backup from this app.'))};
+  if($('#xph'))$('#xph').onclick=()=>phSaveAll(L?[L]:all);
   $('#xv').onclick=()=>{d.close();sendToVM(all)};if(L)$('#xvl').onclick=()=>{d.close();sendToVM([L])};
   $('#xX').onclick=()=>d.close()}
 
@@ -823,7 +993,7 @@ function demo(){const L={id:uid(),demo:true,name:nextName(),date:today(),observe
    {id:uid(),layer:'herb',name:'H1',l:1,w:1,recs:[{id:uid(),sp:'Heteropogon contortus',n:14,st:60,td:'',fw:210,sf:100,sd:36,dw:'',rem:'Bag 3'},{id:uid(),sp:'Achyranthes aspera',n:3,st:3,td:'0.9',fw:45,sf:45,sd:14,dw:'',rem:'Bag 3b'}]},
    {id:uid(),layer:'herb',name:'H2',l:1,w:1,recs:[{id:uid(),sp:'Heteropogon contortus',n:9,st:41,td:'',fw:160,sf:100,sd:'',dw:'',rem:'Bag 6'},{id:uid(),sp:'Cynodon dactylon',n:20,st:'',td:'',fw:60,sf:60,sd:21,dw:'',rem:'Bag 7'}]});
   db.locs.unshift(L);save();openLoc(L.id,'sum');toast('Sample location added.')}
-window.VG={get db(){return db},get view(){return view},save:()=>save(),buildBook:l=>buildBook(l),toast:m=>toast(m),sheet:(x,c)=>sheet(x,c),esc,home:()=>home(),render:()=>render(),newLoc:()=>newLoc(),exportDlg:L=>exportDlg(L),ic:(n,s)=>ic(n,s)};
+window.VG={photoList:locs=>(locs||db.locs).flatMap(L=>(L.photos||[]).map(p=>({id:p.id,file:p.file}))),photoBlob:id=>phGet(id).then(r=>r&&r.blob),get db(){return db},get view(){return view},save:()=>save(),buildBook:l=>buildBook(l),toast:m=>toast(m),sheet:(x,c)=>sheet(x,c),esc,home:()=>home(),render:()=>render(),newLoc:()=>newLoc(),exportDlg:L=>exportDlg(L),ic:(n,s)=>ic(n,s)};
 home();
 }
 </script>
@@ -844,7 +1014,7 @@ const CFG = {
   ENDPOINT: (window.VG_LOG_ENDPOINT || '').trim(),
   APP_URL: (window.VG_APP_URL || '').trim(),
   CLIENT_ID: (window.VG_GOOGLE_CLIENT_ID || '').trim(),
-  VERSION: '2.0.0',
+  VERSION: '2.2.0',
 };
 const $ = (s) => document.querySelector(s);
 const esc = VG.esc;
@@ -951,7 +1121,7 @@ const Drive = {
     }
     const f = await this.api('/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: 'VanGananaa', mimeType: 'application/vnd.google-apps.folder', description: 'Field records from the VanGananaa app (ICAR-IISWC Datia)' }) });
-    this.st.folderId = f.id; this.st.xlsId = ''; this.st.jsonId = ''; this.saveSt();
+    this.st.folderId = f.id; this.st.xlsId = ''; this.st.jsonId = ''; this.st.phFolder = ''; this.st.ph = {}; this.saveSt();
     return f.id;
   },
   async put(idKey, name, mime, blob, folderId) {
@@ -995,6 +1165,26 @@ const Drive = {
       const nm = this.label();
       await this.put('xlsId', `VanGananaa field data - ${nm}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls, folderId);
       await this.put('jsonId', `VanGananaa backup - ${nm}.json`, 'application/json', bk, folderId);
+      // field photos: each uploaded once, into VanGananaa/Photos
+      const phs = VG.photoList ? VG.photoList(locs) : [];
+      const done = this.st.ph || (this.st.ph = {});
+      const todo = phs.filter((x) => !done[x.id]);
+      if (todo.length) {
+        if (!this.st.phFolder) {
+          const f = await this.api('/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'Photos', mimeType: 'application/vnd.google-apps.folder', parents: [folderId] }) });
+          this.st.phFolder = f.id; this.saveSt();
+        }
+        let n = 0;
+        for (const x of todo) {
+          const b = await VG.photoBlob(x.id); if (!b) continue;
+          const bd = 'vg' + Math.random().toString(36).slice(2);
+          const body = new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: x.file, mimeType: 'image/jpeg', parents: [this.st.phFolder] })}\r\n--${bd}\r\nContent-Type: image/jpeg\r\n\r\n`, b, `\r\n--${bd}--`]);
+          const f = await this.api('/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body });
+          done[x.id] = f.id; n++; this.saveSt();
+        }
+        if (n && interactive) VG.toast(`${n} photo${n === 1 ? '' : 's'} sent to Drive (VanGananaa/Photos).`);
+      }
       this.st.last = Date.now(); this.st.lastHash = h; this.saveSt();
       if (interactive) VG.toast(`Sent to Google Drive: ${locs.length} location${locs.length === 1 ? '' : 's'}.`);
       Log.log('drive_backup');
