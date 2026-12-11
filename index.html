@@ -493,8 +493,8 @@ const Ori={a:null,b:null,g:null,abs:false,wch:null,absSeen:false,on:false,t:0,
     if(e.beta==null)return;let a=e.alpha,abs=e.type==='deviceorientationabsolute'||!!e.absolute;
     if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0){Ori.wch=e.webkitCompassHeading;a=(360-e.webkitCompassHeading)%360;abs=true}
     Ori.a=a;Ori.b=e.beta;Ori.g=e.gamma||0;Ori.abs=abs&&a!=null;Ori.t=Date.now()},
-  async start(){if(this.on)return true;let ok=true;
-    if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){try{ok=(await DeviceOrientationEvent.requestPermission())==='granted'}catch(e){ok=false}}
+  async start(){if(this.on)return true;let ok=true;this.silentNo=false;
+    if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const t0=Date.now();try{ok=(await DeviceOrientationEvent.requestPermission())==='granted'}catch(e){ok=false}this.silentNo=!ok&&Date.now()-t0<350}
     addEventListener('deviceorientationabsolute',Ori.h);addEventListener('deviceorientation',Ori.h);this.on=true;this.denied=!ok;return true},
   stop(){removeEventListener('deviceorientationabsolute',Ori.h);removeEventListener('deviceorientation',Ori.h);Object.assign(this,{on:false,a:null,b:null,g:null,wch:null,absSeen:false,t:0})},
   z(){const d=Math.PI/180,a=(this.a||0)*d,b=this.b*d,g=this.g*d,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
@@ -513,7 +513,7 @@ function slopeDlg(){const L=curL();let buf=[],t0=Date.now(),res=null;
   $('#smX').onclick=()=>d.close();
   $('#smU').onclick=()=>{if(!res)return;L.slope=Math.round(res.slope);if(res.slope<2){L.aspect='Flat';L.aspDeg=''}else if(res.asp!=null){L.aspDeg=Math.round(res.asp)%360;L.aspect=ASP[Math.round(L.aspDeg/45)%8]}
     L.slopeSrc='sensor';save();d.close();render();toast(`Slope ${L.slope}°${res.asp!=null&&res.slope>=2?`, aspect ${L.aspect} ${L.aspDeg}°`:res.slope<2?', flat':''} saved.`)};
-  Ori.start().then(ok=>{if(Ori.denied&&isIOS){note('Motion sensors were refused. Type the values, or allow them.');permHelp('motion');return}
+  Ori.start().then(ok=>{if(Ori.denied&&isIOS){note('Motion sensors not allowed. Type the values, or try again.');if(Ori.silentNo)permHelp('motion');return}
     tm=setInterval(()=>{const r=Ori.surface();if(!r){if(Date.now()-t0>3500)note(Ori.denied?'Motion sensors are not allowed for this app. Allow them in the browser settings, or type the values.':'No tilt reading on this device. Type the values instead.');return}
       buf.push(r);if(buf.length>12)buf.shift();const sl=buf.map(v=>v.slope),m=sl.reduce((a,b)=>a+b,0)/sl.length,sd=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/sl.length);
       const as=buf.filter(v=>v.asp!=null).map(v=>v.asp),am=as.length>=buf.length/2?cmean(as):null;
@@ -521,6 +521,13 @@ function slopeDlg(){const L=curL();let buf=[],t0=Date.now(),res=null;
       const steady=buf.length>=10&&sd<1.2;res=steady?{slope:m,asp:m<2?null:am}:null;$('#smU').disabled=!steady;
       note(steady?(am==null&&m>=2?'Steady. This phone has no compass reading, so only the slope can be measured; tap the rose for the aspect.':'Steady. Tap "Use these values".'):'Hold still…')},250)})}
 // --- when a permission was refused: browsers do not ask again by themselves, so explain how to allow it, then try again ---
+// state of a permission just before asking: 'denied' means the phone will not show its Allow / Don't allow question
+const PERM={pre:{},n:{}};
+function permPre(kind){const n={location:'geolocation',camera:'camera'}[kind];PERM.pre[kind]=null;
+  if(n&&navigator.permissions&&navigator.permissions.query)PERM.pre[kind]=navigator.permissions.query({name:n}).then(r=>r.state).catch(()=>null)}
+async function permDenied(kind,retry,quiet){const st=await PERM.pre[kind];PERM.n[kind]=(PERM.n[kind]||0)+1;
+  // just answered "Don't allow" to the phone's own question: respect it, no card
+  const blocked=st==='denied'||(st==null&&PERM.n[kind]>1);if(blocked&&!quiet)permHelp(kind,retry);return blocked}
 function permHelp(kind,retry){const host=location.host||'this site',T={location:'location',camera:'camera',motion:'motion sensors (compass and tilt)'}[kind];
   const andr=kind==='motion'?'<li><b>Android:</b> motion sensors are normally allowed. If not: Chrome ⋮ › Settings › Site settings › Motion sensors › Allow.</li>'
    :`<li><b>Android, in Chrome:</b> tap ⋮ › Settings › Site settings › ${kind==='location'?'Location':'Camera'} › ${esc(host)} › <b>Allow</b>.</li><li><b>Android, installed app:</b> press and hold the VanGananaa icon › App info › Permissions › ${kind==='location'?'Location':'Camera'} › <b>Allow</b>.</li>${kind==='location'?'<li>Also check that the phone’s own Location (GPS) is switched on.</li>':''}`;
@@ -553,12 +560,13 @@ function photoDlg(L){let stream=null,fix=null,watch=null,closed=false,tapHeading
   const close=()=>{closed=true;if(stream)stream.getTracks().forEach(t=>t.stop());if(watch!=null)navigator.geolocation.clearWatch(watch);clearInterval(ht);Ori.stop();w.remove();if(!document.querySelector('.dlg'))document.body.style.overflow=''};
   w.querySelector('#camX').onclick=close;
   Ori.start();
+  permPre('location');permPre('camera');
   if(navigator.geolocation)watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;fix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude,t:Date.now()};const g=w.querySelector('#camG');if(g)g.textContent=`GPS ± ${Math.round(c.accuracy)} m`},
-    e=>{const g=w.querySelector('#camG');if(!g)return;if(e.code===1){g.innerHTML='Location not allowed · <u>how to allow</u>';g.onclick=()=>permHelp('location')}else g.textContent=num(L.lat)!=null?'No GPS fix: the location\u2019s coordinates will be used':'No GPS fix'},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+    e=>{const g=w.querySelector('#camG');if(!g)return;if(e.code===1){g.textContent='Location not allowed: the location\u2019s coordinates will be used';permDenied('location',null,true).then(b=>{if(b){g.innerHTML='Location blocked · <u>how to allow</u>';g.onclick=()=>permHelp('location')}})}else g.textContent=num(L.lat)!=null?'No GPS fix: the location\u2019s coordinates will be used':'No GPS fix'},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
   const ht=setInterval(()=>{const h=Ori.camHeading(),el=w.querySelector('#camH');if(el)el.textContent=h==null?'':`Facing ${h}° ${ASP[Math.round(h/45)%8]}`},400);
   const noLive=msg=>{v.hidden=true;w.querySelector('#camS').hidden=true;const n=w.querySelector('#camN');n.hidden=false;n.textContent=msg};
   if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}}})
-    .then(st=>{if(closed){st.getTracks().forEach(t=>t.stop());return}stream=st;v.srcObject=st}).catch(err=>{if(err&&err.name==='NotAllowedError'){noLive('Camera permission was refused. Allow it and tap Try again, or use "Phone camera" below.');permHelp('camera',()=>{close();photoDlg(L)})}else noLive('The camera could not be opened inside the app. Use "Phone camera" below; the photo is stamped the same way.')})}
+    .then(st=>{if(closed){st.getTracks().forEach(t=>t.stop());return}stream=st;v.srcObject=st}).catch(err=>{if(err&&err.name==='NotAllowedError'){noLive('Camera not allowed. Close and tap Take photo to be asked again, or use "Phone camera" below.');permDenied('camera',()=>{close();photoDlg(L)})}else noLive('The camera could not be opened inside the app. Use "Phone camera" below; the photo is stamped the same way.')})}
   else noLive('Use "Phone camera" below; the photo is stamped the same way.');
   w.querySelector('#camS').onclick=async()=>{if(!v.videoWidth){toast('The camera is still starting…');return}
     let c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const h=Ori.camHeading(),f=fix,rot=phRoll();close();c=phRotate(c,rot);phFinish(L,c,phMeta(L,f,h))};
@@ -597,66 +605,45 @@ async function phSaveAll(locs){const ps=locs.flatMap(L=>L.photos||[]);if(!ps.len
   if(!files.length){toast('These photos are not on this phone.');return}
   if(isIOS&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){}return}
   toast(`Saving ${files.length} photo${files.length>1?'s':''}…`);for(const f of files){phDownload(f,f.name);await new Promise(r=>setTimeout(r,450))}}
-// --- the stamp: landscape layout (designed 1450 wide) or portrait layout (designed 1000 wide), scaled to the photo ---
-function phStamp(x,W,H,m){if(W>=H)return phStampLand(x,W,H,m);const land=false,s=W/(land?1450:1000),pad=22*s,bx=pad,bw=W-2*pad,hasH=m.heading!=null;
-  const bh=(land?310:(hasH?440:410))*s,by=H-bh-pad;
+// --- the stamp: a compact panel. Portrait: band along the bottom. Landscape: panel in the calmer bottom corner (left or right). ---
+function phStamp(x,W,H,m){const land=W>H*1.05,u=Math.min(W,H)/1000,hasH=m.heading!=null;
+  const F=(wt,px)=>`${wt} ${Math.max(8,Math.round(px*u))}px Inter,"Segoe UI",Roboto,Arial,sans-serif`;
+  const dm=(v,p,n)=>`${Math.abs(v).toFixed(5)}° ${v>=0?p:n}`,tz=/^IST/.test(m.tz)?'IST':m.tz;
+  const W1='#fff',G1='#DCEBDD',Y1='#E0B84A',seg=(t,w,z,c)=>({t,w,z,c});
+  const terr=[m.aspect?`Aspect ${m.aspect}`:'',m.slope!=null?`Slope ${m.slope}°`:''].filter(Boolean).join('  ·  ');
+  const when=`${m.date}  ${m.time} ${tz}`,obs=`Observer: ${m.observer||'—'}`;
+  let lines;
+  if(land)lines=[[seg(m.loc,800,38,W1)],m.landuse&&[seg(m.landuse,500,24,G1)],m.place&&[seg(m.place,500,24,G1)],
+    ...(m.lat!=null?[[seg(`Lat ${dm(m.lat,'N','S')}`,700,26,W1)],[seg(`Long ${dm(m.lon,'E','W')}`,700,26,W1)]]:[[seg('No coordinates',600,24,W1)]]),
+    [seg([m.acc!=null?`±${m.acc} m`:'',m.alt!=null?`Alt ${m.alt} m`:''].filter(Boolean).join('  ·  '),500,24,G1)],terr&&[seg(terr,500,24,G1)],
+    [seg(m.date,700,26,Y1),seg(`  ${m.time} ${tz}`,700,26,W1)],[seg(obs,500,24,W1)]];
+  else lines=[[seg(m.loc,800,38,W1),...(m.landuse?[seg(`   ${m.landuse}`,500,25,G1)]:[])],m.place&&[seg(m.place,500,25,G1)],
+    [seg(m.lat!=null?`${dm(m.lat,'N','S')}, ${dm(m.lon,'E','W')}${m.acc!=null?` ±${m.acc} m`:''}`:'No coordinates',700,26,W1),...(m.alt!=null?[seg(`   Alt ${m.alt} m`,500,25,G1)]:[])],
+    terr&&[seg(terr,500,25,G1)],[seg(when,700,26,Y1),seg(`   ${obs}`,500,25,W1)]];
+  lines=lines.filter(l=>l&&l.length&&l.some(s=>s.t));
+  const mw=l=>l.reduce((a,s)=>{x.font=F(s.w,s.z);return a+x.measureText(s.t).width},0),lh=l=>Math.max(...l.map(s=>s.z))*1.3*u;
+  const pad=22*u,mar=18*u,R=hasH?(land?46:56)*u:0,cw=hasH?R*2+20*u:0;
+  // fit: shrink a line (down to 75 %) and then cut it, so nothing runs out of the panel
+  const fitL=(l,max)=>{let k=1;while(k>.75&&mw(l)>max){k-=.03;l.forEach(s=>s.z*=.97)}if(mw(l)>max){const s=l[l.length-1];x.font=F(s.w,s.z);while(s.t.length>3&&mw(l)>max)s.t=s.t.slice(0,-2)+'…'}};
+  let pw,ph,px,py,tx;
+  if(land){const maxW=W*.40-2*pad;lines.forEach((l,i)=>fitL(l,i<3&&hasH?maxW-cw:maxW));
+    pw=Math.min(W*.40,Math.max(...lines.map((l,i)=>mw(l)+(i<3&&hasH?cw:0)))+2*pad);ph=lines.reduce((a,l)=>a+lh(l),0)+2*pad-6*u;
+    // calmer bottom corner: less detail = fewer edges
+    const side=(()=>{try{const sw=96,sh=Math.round(96*H/W),c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d');g.drawImage(x.canvas,0,0,sw,sh);
+      const d=g.getImageData(0,0,sw,sh).data,e=(x0,x1,y0)=>{let s=0;for(let yy=y0;yy<sh-1;yy++)for(let xx=x0;xx<x1-1;xx++){const i=(yy*sw+xx)*4,j=i+4,k=i+sw*4;const L=d[i]+d[i+1]+d[i+2];s+=Math.abs(L-d[j]-d[j+1]-d[j+2])+Math.abs(L-d[k]-d[k+1]-d[k+2])}return s};
+      const rw=Math.round(sw*pw/W),y0=Math.round(sh*(H-ph-mar)/H);return e(sw-rw,sw,y0)<=e(0,rw,y0)?'r':'l'}catch(err){return 'r'}})();
+    px=side==='r'?W-pw-mar:mar;py=H-ph-mar;tx=px+pad}
+  else{const maxW=W-2*mar-2*pad-cw;lines.forEach(l=>fitL(l,maxW));pw=W-2*mar;ph=Math.max(lines.reduce((a,l)=>a+lh(l),0),hasH?R*2+26*u:0)+2*pad-6*u;px=mar;py=H-ph-mar;tx=px+pad+cw}
   const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
-  const F=(wt,px)=>`${wt} ${Math.round(px*s)}px Inter,"Segoe UI",Roboto,Arial,sans-serif`;
-  const shrink=(wt,px,t,max,min)=>{let z=px;x.font=F(wt,z);while(z>min&&x.measureText(t).width>max){z-=1;x.font=F(wt,z)}return fit(t,max)};
-  const fit=(t,max)=>{if(x.measureText(t).width<=max)return t;while(t.length>4&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
-  const dm=(v,p,n)=>`${Math.abs(v).toFixed(5)}° ${v>=0?p:n}`;
-  const coord=m.lat!=null?`Lat ${dm(m.lat,'N','S')}   Long ${dm(m.lon,'E','W')}${m.acc!=null?`   ±${m.acc} m`:''}`:'Coordinates not available';
-  const terr=[m.alt!=null?`Altitude ${m.alt} m`:'',m.aspect?`Aspect ${m.aspect}`:'',m.slope!=null?`Slope ${m.slope}°`:''].filter(Boolean).join('   ·   ');
-  const l2=[m.place,m.landuse].filter(Boolean).join('  ·  '),obs=`Observer: ${m.observer||'—'}`;
-  x.save();x.fillStyle='rgba(12,30,20,.74)';rr(bx,by,bw,bh,22*s);x.fill();x.fillStyle='#E0B84A';x.fillRect(bx+22*s,by,bw-44*s,5*s);x.restore();
-  const compass=(cx,cy,R)=>{const k=R/s;x.save();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3*s;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
-    x.textAlign='center';x.textBaseline='middle';x.font=F(600,k*.22);
-    [['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const q=(a-90)*Math.PI/180;x.fillStyle=t==='N'?'#ff7a6b':'#fff';x.fillText(t,cx+Math.cos(q)*R*.77,cy+Math.sin(q)*R*.77)});
-    for(let a=0;a<360;a+=15){const q=(a-90)*Math.PI/180,l=(a%45?.06:.12)*R;x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=2*s;x.beginPath();x.moveTo(cx+Math.cos(q)*R,cy+Math.sin(q)*R);x.lineTo(cx+Math.cos(q)*(R-l),cy+Math.sin(q)*(R-l));x.stroke()}
-    const q=(m.heading-90)*Math.PI/180;x.fillStyle='#E0B84A';x.beginPath();x.moveTo(cx+Math.cos(q)*R*.6,cy+Math.sin(q)*R*.6);x.lineTo(cx+Math.cos(q+2.6)*R*.17,cy+Math.sin(q+2.6)*R*.17);x.lineTo(cx+Math.cos(q-2.6)*R*.17,cy+Math.sin(q-2.6)*R*.17);x.fill();
-    x.font=F(700,k*.22);x.fillStyle='#fff';x.fillText(`${m.heading}° ${ASP[Math.round(m.heading/45)%8]}`,cx,cy+R*.44);
-    x.font=F(700,k*.17);x.fillStyle='#E0B84A';x.fillText('CAMERA FACING',cx,cy-R-R*.2);x.restore()};
-  x.save();x.textAlign='left';x.textBaseline='alphabetic';
-  // portrait: details on top, then date, time and observer underneath
-  if(hasH)compass(bx+118*s,by+175*s,92*s);
-  const tx=bx+(hasH?240:36)*s,maxw=bx+bw-30*s-tx;let y=by+82*s;
-  x.font=F(800,50);x.fillStyle='#fff';x.fillText(fit(m.loc,maxw),tx,y);
-  y+=46*s;if(l2){x.fillStyle='#DCEBDD';x.fillText(shrink(500,28,l2,maxw,21),tx,y)}
-  y+=52*s;x.fillStyle='#fff';x.fillText(shrink(700,30,coord,maxw,22),tx,y);
-  y+=46*s;if(terr){x.font=F(500,28);x.fillStyle='#DCEBDD';x.fillText(fit(terr,maxw),tx,y)}
-  const ly=by+(hasH?296:262)*s;x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2*s;x.beginPath();x.moveTo(bx+36*s,ly);x.lineTo(bx+bw-36*s,ly);x.stroke();
-  const lx=bx+36*s;y=ly+60*s;x.font=F(800,40);x.fillStyle='#E0B84A';x.fillText(m.date,lx,y);let w1=x.measureText(m.date+'   ').width;
-  x.font=F(700,40);x.fillStyle='#fff';x.fillText(m.time,lx+w1,y);w1+=x.measureText(m.time+'   ').width;
-  x.font=F(500,25);x.fillStyle='#DCEBDD';x.fillText(fit(m.tz,bw-72*s-w1),lx+w1,y);
-  y+=50*s;x.font=F(600,30);x.fillStyle='#fff';x.fillText(fit(obs,bw-72*s),lx,y);x.restore()}
-
-function phStampLand(x,W,H,m){const s=W/1600,bh=300*s,pad=24*s,bx=pad,by=H-bh-pad,bw=W-2*pad,hasH=m.heading!=null;
-  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
-  const F=(wt,px)=>`${wt} ${Math.round(px*s)}px Inter,"Segoe UI",Roboto,Arial,sans-serif`;
-  const fit=(t,max)=>{if(x.measureText(t).width<=max)return t;while(t.length>4&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
-  const shrink=(wt,px,t,max,min)=>{let z=px;x.font=F(wt,z);while(z>min&&x.measureText(t).width>max){z-=1;x.font=F(wt,z)}return fit(t,max)};
-  const dm=(v,p,n)=>`${Math.abs(v).toFixed(5)}° ${v>=0?p:n}`;
-  x.save();x.fillStyle='rgba(12,30,20,.72)';rr(bx,by,bw,bh,22*s);x.fill();x.fillStyle='#E0B84A';x.fillRect(bx+22*s,by,bw-44*s,5*s);x.restore();
-  if(hasH){const cx=bx+150*s,cy=by+bh/2,R=105*s;x.save();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3*s;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
-    x.textAlign='center';x.textBaseline='middle';x.font=F(600,22);
-    [['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const q=(a-90)*Math.PI/180;x.fillStyle=t==='N'?'#ff7a6b':'#fff';x.fillText(t,cx+Math.cos(q)*(R-24*s),cy+Math.sin(q)*(R-24*s))});
-    for(let a=0;a<360;a+=15){const q=(a-90)*Math.PI/180,l=(a%45?6:12)*s;x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=2*s;x.beginPath();x.moveTo(cx+Math.cos(q)*R,cy+Math.sin(q)*R);x.lineTo(cx+Math.cos(q)*(R-l),cy+Math.sin(q)*(R-l));x.stroke()}
-    const q=(m.heading-90)*Math.PI/180;x.fillStyle='#E0B84A';x.beginPath();x.moveTo(cx+Math.cos(q)*(R-40*s),cy+Math.sin(q)*(R-40*s));x.lineTo(cx+Math.cos(q+2.6)*18*s,cy+Math.sin(q+2.6)*18*s);x.lineTo(cx+Math.cos(q-2.6)*18*s,cy+Math.sin(q-2.6)*18*s);x.fill();
-    x.font=F(700,22);x.fillStyle='#fff';x.fillText(`${m.heading}° ${ASP[Math.round(m.heading/45)%8]}`,cx,cy+48*s);
-    x.font=F(600,18);x.fillStyle='#E0B84A';x.fillText('CAMERA FACING',cx,by+30*s);x.restore()}
-  const tx=bx+(hasH?290:40)*s,rx=bx+bw-36*s,div=rx-370*s,maxw=div-24*s-tx;let y=by+78*s;
-  x.save();x.textAlign='left';x.textBaseline='alphabetic';
-  x.font=F(800,46);x.fillStyle='#fff';x.fillText(fit(m.loc,maxw),tx,y);
-  const l2=[m.place,m.landuse].filter(Boolean).join('  ·  ');y+=46*s;if(l2){x.font=F(500,28);x.fillStyle='#DCEBDD';x.fillText(fit(l2,maxw),tx,y)}
-  y+=56*s;x.fillStyle='#fff';x.fillText(shrink(700,32,m.lat!=null?`Lat ${dm(m.lat,'N','S')}   Long ${dm(m.lon,'E','W')}${m.acc!=null?`   ±${m.acc} m`:''}`:'Coordinates not available',maxw,24),tx,y);
-  const l4=[m.alt!=null?`Altitude ${m.alt} m`:'',m.aspect?`Aspect ${m.aspect}`:'',m.slope!=null?`Slope ${m.slope}°`:''].filter(Boolean).join('   ·   ');
-  y+=48*s;if(l4){x.font=F(500,28);x.fillStyle='#DCEBDD';x.fillText(fit(l4,maxw),tx,y)}
-  x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2*s;x.beginPath();x.moveTo(div,by+40*s);x.lineTo(div,by+bh-40*s);x.stroke();
-  x.textAlign='right';y=by+82*s;x.font=F(800,40);x.fillStyle='#E0B84A';x.fillText(m.date,rx,y);
-  y+=52*s;x.font=F(700,38);x.fillStyle='#fff';x.fillText(m.time,rx,y);
-  y+=36*s;x.font=F(500,24);x.fillStyle='#DCEBDD';x.fillText(m.tz,rx,y);
-  y+=48*s;x.fillStyle='#C9DCCB';x.fillText(shrink(500,24,`Observer: ${m.observer||'—'}`,350*s,17),rx,y);
-  x.restore()}
+  x.save();x.fillStyle='rgba(12,30,20,.66)';rr(px,py,pw,ph,16*u);x.fill();x.fillStyle=Y1;x.fillRect(px+16*u,py,pw-32*u,4*u);x.restore();
+  let y=py+pad;x.save();x.textBaseline='alphabetic';x.textAlign='left';
+  lines.forEach(l=>{const h=lh(l);y+=h*.78;let xx=tx;l.forEach(s=>{x.font=F(s.w,s.z);x.fillStyle=s.c;x.fillText(s.t,xx,y);xx+=x.measureText(s.t).width});y+=h*.22});x.restore();
+  if(hasH){const cx=land?px+pw-pad-R:px+pad+R,cy=land?py+pad+R+4*u:py+ph/2-8*u;x.save();
+    x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2.5*u;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
+    for(let a=0;a<360;a+=45){const q=(a-90)*Math.PI/180;x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2*u;x.beginPath();x.moveTo(cx+Math.cos(q)*R,cy+Math.sin(q)*R);x.lineTo(cx+Math.cos(q)*R*.85,cy+Math.sin(q)*R*.85);x.stroke()}
+    x.textAlign='center';x.textBaseline='middle';x.font=F(700,R/u*.3);x.fillStyle='#ff7a6b';x.fillText('N',cx,cy-R*.62);
+    const q=(m.heading-90)*Math.PI/180;x.fillStyle=Y1;x.beginPath();x.moveTo(cx+Math.cos(q)*R*.72,cy+Math.sin(q)*R*.72);x.lineTo(cx+Math.cos(q+2.5)*R*.2,cy+Math.sin(q+2.5)*R*.2);x.lineTo(cx+Math.cos(q-2.5)*R*.2,cy+Math.sin(q-2.5)*R*.2);x.fill();
+    x.font=F(700,19);x.fillStyle=W1;x.fillText(`${m.heading}° ${ASP[Math.round(m.heading/45)%8]}`,cx,cy+R+15*u);x.restore()}}
 // --- EXIF (GPS, date/time, direction) written into the JPEG ---
 function phExif(jpg,m){const enc=new TextEncoder(),u16=v=>[v>>8&255,v&255],u32=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255];
   const A=t=>{const b=Array.from(enc.encode(String(t)));b.push(0);return{t:2,n:b.length,b}},B=a=>({t:1,n:a.length,b:a}),Lg=v=>({t:4,n:1,b:u32(v)});
@@ -682,6 +669,12 @@ function phExif(jpg,m){const enc=new TextEncoder(),u16=v=>[v>>8&255,v&255],u32=v
 const VM_URL='https://vanmaapan.watershedpro.in/',VM_ORIGIN='https://vanmaapan.watershedpro.in',VG_URL='https://vangananaa.watershedpro.in/',CITE_YEAR=2026,VM_REL='6.1';
 const VM_EMB='data:image/webp;base64,UklGRoYaAABXRUJQVlA4IHoaAACwTwCdASqAAG8APjUUh0MiIQ23G34QAaJbADKM6GEV8f5idRft39l/Xnse61ugPJj5186/+H9Qf6L9gD9VPPA9QfmC/Z39vveR/6XqU/xn+p/Gb5BP8t/tOsR/cP2FP249N/9zPg9/u//Y9KT/8+wB/8vUA///EKf1Xz2d0n0T8hPN/8Q+ZfsX5K/3r9pvgBxz9MP8P6C/xr7Mfc/7D+2X+D/dL4i/3f9l8Rffr/OflR8Av4j/Hv7l/Z/2i/s/7o+4//Edsdpf+C9AL2D+e/4v+//t5/gPRA/qPQz60/733AP5Z/Kv8V+av+F///1x/g/BF+4/6b2Af5t/V/+D/hf79+2P0o/wX/M/w/+Z/cz2s/mv90/5v+T/y37U/YN/Kv6R/p/7t/m//N/jv///5fun9m/68ey7+yP/weLVgQTuid0f/L/q5WhSNoJbeipe+3/npV+BFXHQLM/2cnMuhmAiNv0iRb8qC7ar6yGX2xdaYvqXfEQHWN4EhTbaRn/FEjYukjj31nvwl90m1gchgJtT3e+JgVH3VWlerzJzihMPgeyo/xc/nJISvcrfiDYbbLPZpHoR3fewDoFeGOy94RvmHxw0r6ft4CMRq3k+bkIeIsIbEpu1YbuS9XPJFcD6fMXM/YJ/uVRWPMIkG9FTzk2BEuv3a5lOjiWkOmG11yp1GG/DX894us/daoeOBsgxRW8P//G+pYP52ZdnLfuqAy2fDhPyRS7Sz/F6chhtSwrqmq+mllnM5oAn3fRAX1bhvAM5scQJR1902wz/vfwzMTLVJz09c/D/+ZFLwwHHp6aeVGQgOqbTcdkVvtkK7e3sCkSKQ6dcP37h4Hqer3fl8CsREkGxU+IAAP7/NYCq+j3T8SrhjwLS2oDwPnq4Nn/sovN3P+DEs4DviqCCDiERYu3OEQd4CWx+s80vO8urH0c/jkdnNBCszd3rHCG/6M6jwZXxe7YUbq3H/Fh9RaoHS/3H6Dk00Jl+8N04D41+wlbwF4ltXkQR1N1TrDPB6bZ8bFGTg0VvykFd+0V/OsgfZjUYLxR9alA2W7OUayhf8KNcpvmVC4a7cU8yd7ORyy86g5JG2mRr9XL11LVK1N8MG2xMHRm4UBAWl6XCc660dmEJUCfQl2Z3Vo3dA9P8I5OUkQwJOTGmcAMicjnH09lusbg8wck3XHWcN0Fq79RhODs5NyJi1RKSO6Z1JmJfc3gWNU5jVNmdPV7/kfLnM25QH8k8b2UQXckZwZF/wIf2z2VtAsw7Q5Rhhp9a3wCNd9oFbOskreRvaxE/SljAjbvB+ImXfGvG1LO2uv+2O7KXEOARqSlUPcCtPJlRUyHUEqv66ThbbEW6/KWLSDvD8CEXA96G4rpz13aatsQDfkn8NcXBPWlgHncSYaI10m+cZbIwtGrIH7RNiP/6Y3V/6fsgwN4jFyjajfOWrd1xRc63Ba+Y0nLf9qul3L85jfrR6w6PeHlPjKYgD5WXz7GXPOzqO6Nxh4jTAhfO4ujyKH8laAgmaZdgR5dQbAtGQI6N/8lj/pjNatiVvRgLj5W9KXGB9jEQpYRR7ZXy04Jd/iNWHBGfkQpxNFAAf2YUp4u5qQ5YavSJePdMwagxEVcdkbsbP/sIuy9+/iq66Hfr8105U9vdkbGaWSMzwcaANxnsQTtdPVxPppts/UsBleXPO12tNvr/W2uY9Emmb2Xr4j5SE/loB8KUCCVXLbsFP70zeM/aUX0+t6Xcua9rnc5u30vSqp1XD9zRbnAcNR04f/sH6iHHXPd5HtHr2ngtqZBHZOXtfOxMwU5Uf17Z9xJGp0sV8w6CIlMydmEDr1+BQZwh+Pf23kPt+6cYDgwLI2ezij+nAcd0jX5w32Eqi+AZSePXGqEY+Y/ixjpI1jKFpPUE3p/PIf3kS/XrszPfF2YXoqE5wu0nG6U+LQ+JzppsV+lY9rFIjDB1FHItI6nX1UHZRk6J+n5LspvD2wZH6MCPnFVMBAO9PDV/rC4UMAzGtlX7F+Lihj+EyeLkIQA4JnKVTNynYWy/3X/I5Q3RS3r47Kc1cicb6JhzLlPoqEHSFdkLZmFSt4vgaXVAd4dp8oC5gpz6YxAt9Scn1XwnLhfh7WLyR0HJ+OEal4ZI5U+Qt3dU0ib4mWNVAQl/kAg/Wyi9nWM59K59spuIlyYP6EZDGfoday+pdVAX4ZhqGJaV7yeayxwHiBq+Mtbu2Vjk0Oh/PcvxyZTfMA5azqf9canIf/gxdgVlPYwCRTv4kcDkqoZVJKixKEWWA1nDRFrWaFjTHQ3BnziBaYgINBqkbutOJmB7c60w2c221lnkZ8LdY7JJCmiY+D9D+vT1LAmDsADwXjSzpjewW0dreGpdD7ZP04UdKMbQEyo8/D0xZ8gq1sTFM0d6rbSdeS+cfOHJp3SZwtW15/Jpg/PirA/vImzrjcDuqhCijYfByMEeydWE4M3cTbTMciIh0oJ/nJiadqEXxXDaZ9Ei8r+/1GRNmBx0iH7yPUn2Xf44OsxE/BgU5ku3Gco9I8aY0yYG00n9dcIA1reWsyM154dqY0fAbfFv9hNPDHKhHrAOipX8XMqdM7zvQ1TIp0jlga4x5T+tBrkTd8uCi9Ly24SCDs4VKdhdiPr/3GkdhzThNPE0U617RHbAasGcnZePb1IQN0nrxFUIvjBAIGCS81FhYCendkufF0WaNiv8ksk84apmn3Hd5nRLO8AdiFjXOWZCK/LB07RJSV89ii4PUBQZO7bidcP7jSFyoIz8Shn14EGKitHjBrndUFximdOKsAAAG+DfzTgSF64etOOL9/lVD5/WHghukKX6Wb951wVCdYFfkI8UoOQfY3ax5aNdgnksIeiyRhV07CIKstY/95la7Rv7xo0Jr+kPqCOujqMgHLYLBz1MKXQeDhJZuxn9X15+tzazZ+mbxIwWXwSQCt3/PihY628PzAD6b8LfR7TKHCL/snCsXNGw6jfiK6gchhKXYLR9YYYXjqEyacLEkcA1W19TuF1OnzwR1uiMcusn7P5CXh685fI8ASsM+J+HHFu82oQu5Pqwl+Ivv8O1EGC5WdvNBaxSTwByZo4c9Jo1MIvEOIeH3gJU8GrjvzHyg8LDU3JLSHnatt7hNF+OWTaFrNED01zurrOyGXjgTV6f2QR4lpF5Hb+zSeDbtuWm5KjevZu/l8qVFFU75LpWBPhYetJmSHsb769tUoEGgiJYCMm/bJsHpi+jRCm5psAYeh97hR9znnfCW5IK44J2urznhPPfj3izIT6rirBN8GqlSbhoyZ8lHYwLGF4ozjlbF/RnafaEKCxc88I7BHlfd1euxesGv8Tf94vbv7yx6tcb4wdYU3Voatba+0Ft/VEETlK7BzU7wfw0C7+80AGVTcXyKPGw/iICNNS7mv6cmh7F4Swyry18yVCkAGXK0g6hWYmtqmK4JFl12HiqBEYcnXhe+YLlpaLsTit2O1aKTCz0Mw0i3/nXfCOspRHrhyl6lpQNPL6x9eJSloDsI1NrE+npuqxsdyBlmJaU3Ei5nbbjqWLezxJKT+cxB/Slx2N8YDGysTYVCv1+50FwoCd1ao1gylf8mYy07XNaxFWZX4EkagC+M39anxOSxFF9ZRv1nyAMVIxnsQoQsWQqUVg4UfzSmYO6Fxou0DnZ22rEnV5+pLrNzg6KIE7IhGEKkviW1exrpMSPvFlkRokuNJ9thHXdeBQPpBavMQAx38Igukr9PD7bDJ3B95Q/Snd2BA695o5K/sHvbcTJvXw1uIyKq30Uw84dlSrxg34M6M0XkJmaq2ZyQ9rKVxWNt9IWZUB/gOVD+FchY0uVBtvIOkLBG4KH6mv14uY1hNP/nPnr/ste6hawSCELR7h68uhS65tHTcK+uBpL8XHahPvU2nz45o/e818kDw6Unot6nULdZPEqKVy8FOuR3dyfEVXBhwO5LHSCzx/SXNb3Fhl6t+TIpiCPk7fClcDTok23Os0f4NXcNOVoOGbGSzdAm7BRJddUcqXxIRRxKze/gFfYlKwf5RK//7JZ81/8xbu0asYNzUxYES3Mjf+PxLHX72RQydS6n+/MNjGuJ2pKnQIyvIirT+/y2pQ/YMH5N28r/zG2Dw9OxSY+E+6DhntL1nQtkH44ofAwWjJMCaXoVXD4szPgGjXT27z6+8Tp8p9gLFtcMGU3yq35JsOT0Imf9BomZxt7pAzXea+gEV2Oz2TzCe3jqYVN0/3kvpwoLXQmbN/1Q1BmWv/9wYe9mzevvC4wvCndPQjszsMgqncZTyxhHAVts7J47nkkN7mS7NhaPqKLHWTAc75ONDggIuvNfyyz29qEl3JQXSZe/AY+ByafpiklW6Uj1QfCuhr2wp4ZlrTfplvYg+oHwjsNZEw4g5d+J+DtsKKSloFUDt2e6UBwLmqDN6sEPhvaBSMVruQAul3sDIpxWDcisjGW0Zt8kFWnuVhUt0JWSpnO42bgCoAFaP2YGvKsLjfmeRKp7AzCzx1k3tJXpVUGK3IgLvbGocIJaVZiyLZ5N9lKOe0t6+BGzMExWDxjVYHVdwiwZCc4sJC3EX5tOdgwES7jHmWDCFqukxvqpiMPQJ/HWb39sMZTJy1yVaupTxdB1PqBfxtYXfPLf1ga/8dAsWTDtLrkwmm8+7y5d18+bg5hFllFyXoqrw2lw+YkYG8F16L/6PEBFY6r9cCwjmZE+dkZ5P0hjYp176hOldKBxLhnP5zCYT4mH/l+aFIIhc0O2IljQCY3qmLOCuGRCkwfsizGVYjvLlktODjIbvaE/ZV8rvqlucFpyJ7m7quno0AyfMV6ZNJ+eL1VYS8TCx5Te93Yi0V+z4tMkrtZk+VE8Jq8ITs5nqDJLexKX+RLg0BmpQN1F3CmKD7RECHIW1kYXTC9T3LS5yayUKHPDNjxVQGXi3E7PUfBuuWT5x6zaugeIvhQTpnI7lqAAIl0x42wQFsVOaLIGMsPvxfdaunCXEKIK1WHUt/PZOlJhgzz8wHzpj0uX0wH0KVd1S0xPytwDgk5H/Yn0o9RsEM5GJRj9iXB0SYMZH5lnD+XkOCjCVjJxCMaeVV15soFHSqbWp+XmuufTdUP/5M/q6IhCeagdslBqBUlgAoNtdyIK01V2yb1QWM7NlDObrsNMRZmFggbzaUHfKFWNS55H9UKussn2baFnU9i2Vmvl1XY+wLYmDrLuGKJkezF4JnxyLcSILsL+stqxLXnCrkd4oVk0ND3dNTGMiEVwapHNWYz2eqPcCbMoh3PRq6W5LiSZ+jV9Tw0sGvTr/f4de06mgVTXxmhNMw+4m4uIfStj9EMFa42eiFlXwgwa3kFsoZlXi0XMe9cyHcuHOyB2Lz1fekVSfZn1EXTirEmm6qbK5fcUMClDictf1WPphf+J1r1Ay8p8BwBQEzUxqM19Qzqurwk52UL5t+LCVgBUX+VPm2kGGsQQCVHYbNNjS8sMl4Ka8k91aQCrYF5MGe5RBaUeini21ka25U6NyIiUQIJcx6bkNZ8n0fM7LX6AJ/lPV+EyRXp+0gDixSE1213KMjJc7s01/vyPqGFJA84QbP0IxKlpvntVa9jp3cNHWZDNbRlTiqaBR0aQWzFiZ+VJRRCbjsXcbjjnSCr8eRd6JK4zYdJQQyuj6ZKIgse4ws6afa1oPaRWrUtxvdHFVkFN1zbotpm1x6WP+HBxorcmISjaqcge1+zaGkQ7ycKVECwXd/4WeIh5w9WNCP9YWbrp40Yhz/Xj2G8MlP+SZFsC9N22qhrp29/7JYC8rmynHrxDoK4LuqwArctTlHV3PWyyxaCsSo64LFYFzdVDfVhi3iE6OEdvBxSPwdt0rjWcoTw0E7aWsq/AdK+oiYRovJjNsHnTan+1J/mAvrC8g6AFW4Ao4Kv0Sdjp9xSxJ5ZSJDJCUcWHH179f/MXQ5TgKbG4eACW9hMj+p7uxg4wHykN8nkmi3BBuhEHBXTQDScG6d0/O7WoyNMJpvlqXdoH0BQb6YuxmoSYj9YHGyKkfgeSSIJPua6AXtHZCsP2O8wc6VHkzy5APLH/VpAr9qc0t9SQ9/nCACpjfC6WIFMlioOemFxuc/Qo3DIhpUP8J1+1mv6UE6WN4wkGf087kevPFK3HpZ9Lej1jJhRR2yIVtJL0FXLY82/iTa82mRQTRAqu8EFDkoc4cq1Jds6zpozQ6CvmYT8UQC/YHDujtYqvc1iZ65uaP1QS3iDgG0+U7sYJHC8j/83Fo8yjNOdl87Z8xqfT0QkEmm6DrIEfDC/zenBtUcFaytQxqqCxs9lU1//beBTqBWSdgSDXjOvXaDRD6ytkbteox33I0zRDDYlMP7VYSTCyql5K6jH2wJ9Ji3Yv4XE71goV3hfDq6yISe3irfnXTd/qkgDvf1kKCXlOlGep5/MscYpw3clfSvLnX4DWxKQAurE8YwibK4sOMfjYRJZr7keyvKUf3sLtbePt52tnKVDM33E570cljsbCuFHudK0c3Rxe8zz43979zxTKPDSeHIacnWlS9NkzxYpGgLDSOe3/Zft7/aoEVn/83FfeC9SIsQV//+Davd9+rOPdHEJfnTsNN+a+LSmF/33uju3WXnghwOsIfqRp5OCTW1UJ45jx0G3wfVNnuhX+Hkz+SwvqXVy7o1CV2+gW5A6sBH17BjJcTU1fp/LAZ8RTeYiyhMfH9yfwr6PrMV9OMRXctyA2lBUXNUmX2fkQRYBSbsQsiBCfHSrcfFTIJCQJ7nFo0sf9058GFoMW7geCiC1IdJTkfhNUfonwXe5H+HdLToFwxa/ZpYIVTs4+nstn72/foyLM7krMCe+7oZkJMKxYZq2QpOkc0kS3/RDQfnMq4L3XjVe4K/7M5dzCSB+kzvCSnj9tqpcV3BIrWLjQC+CaT7vEzsYl/KJMJGIIiR3xzwIDclj48VDmAMXJdMxHl44/BU3iQYdEqpSFwQASHr6hAgRLYhn/OQQd0N2Twxq6Z6Dunh4zYexQK+Si8QKGvDMpWAS4RGFW+oud61Iy/4bk2rsdkcCoGn+w4NjGxYYgq3hG1sl89vTFVrc6NqWMTBfZ5BAAHWNrwFnYioCaEWWQ62wVlDYFC0X4J0ynV8NpmldcTBjvhuW3SVxnzw9YXFcnaiNlXp84nr28cXuywlgOVW4CiPHoXAnkJAJBtbQbSVeyxSF7v2jAq+xnmxKfL8LiTbJsiAS3xc8tOKcpZzH+FeyppkMsKhHnK39oYDuHaQI+DUo5beclLM1GXSibcpiLh5/BMD4r3pXeUvRkUzHxEJgRKaomKWHe9jXrWJIAm+Gep5zyaS3/JpTOyx9d+hwaDfY9DigzJ0iV8Fwnax8tZowT+mYY8PQEFL9qfsPId+4PhKobEAkF5pcDhPfG4uuKe56HGvuhsHmqz6WmcashRNM+Ap5Xu8MrWqVut9u0Z359fqyIEy1aaNvP4esVGRgymvIIgMWaCVKf/+YgRTtGh/v+2KpNyAxlx5d6pXce1Ce48ZKnNEH1K+/WfBTfWY3zPdYAPFfQaQSsqE8Qonwgp2ZWw/FE+5knftEuPy7AL6nF3wtFFnHC6utMpzZI44yqqtgddX5XnlJUEhYrhuf4jZ4FgywtYxLj5Q6hFarRnpZ61Uc/yvVfED3tX+QoILhamWccT/A9SAW4u22xgSH/NdIWVHFAYAjx7H1V6srS8eYRVboCXRjPlLojSEHi5yPz5l24PQn0I5E4ZDwPH8jKJqGhWHvIpBcE8eTTWxJbsOM4a6uqp/YpAk1WCp46k2StIx+w0yNe2Q1mj3u0Rugg3+tcacfQgHjmt5VFZ9P6NelDvK2Hib+4Lj/bkvsBLksG2PSR0YTBmMe848031S/hll3BNGkqYems6Z17HBN0mJKlOFWGAb9jSakr1/S9lf/340t3TpM5K87JJcKw6nF4i85hP6jlHV6NFIzcwPVx1nxdVv+dHhNyTMQU/t0mvPPwhWhoA3NQhhCmGzpFrW6J2MrLTEJtlEw+LNc59QSKreP0p5Ygs8s+qT+iTfS78OLI/v6q1DzkNeJDAaKZXMnfVtUvNI4WXhpZvtn8ozWw7t8LEBtms12HcXANvLmPcZC4FRq9rgbeVgAFR8Z9w8gppm02Rjh/U7ws2he45+nGAcBaVHxgD09/t6NueeXFFC9fAf+CDyGPxEoMxxSzVckZCFrE5awb58Lsbl6lUVUlFQw8yPehHwelC/Tc4xel0K7Rh+tmSNQfU6ycY0BzodGXwxEzn6SZmhrnlXPGawQLk2AtKeGDtj47KaZ5BKuUDCVoOR5Q5rcxUy9lIlbUYC89I64izBC4eTgc/FwFzUZsnvNJHIvP2/YsCn3/EYROtEuv/wFGKGhuYXohZO6fD0Go4awr8Z6Ylo5RVT2o3PnhvK8i3Hh6a9viK12ySoxDaCTQiLUN8SGIOrCSxtmk1B7/VXzKrzHTR17GT5CFJLJKH1n6kvTahCUR40QN0CF0jlDnEEKfmYjX77CV91oKWx7t8UOjzwJkkd0kaI8JOfmUcJ++vuq7NHJrq1bJ7dyfycZHYOrffWjcsmSJcPTyr5CEbOX4Himv6JpveZ3TjIWE3QXRJTjyZAoPoQNViVmbPTYEOtMN8+WIAi1zMJ0exPbu+ZLBIpmhPbqBEkhgWhjvVaH++Vdtk3e6m/9H7FSW006mO0Z945/2usXjmaSCxnRyKzwCCIqGJ4c9YnnFuBjDHm6nWzH6/A2AxMM5bP+kbHEP0XW4MkKCCYaxy9OE15jJUNOJWxruiSmnV4u+YDBtEWv8laKCFg3bEcZ17Ue5L2ldW+rpXtK6qRMwn0cdVyRtaUag34Nb3AykXY2sMqbRsZM/Njfxpx6lsMaqF6BvJV9hR2l1IA2MSI5u7Dn0VirqkU6Ib4gz+GbQcha0HrbniQxk5LkwnaPzyJJnximidowWVeXEORrTwvlq6AObr2g8Ou2h4bUaTaWjXB8zFQx+YvS4eAuJIyZSE7CgCWCfheYNa6DGb/x4d/KRc+XCZt3w3dcPSHVRrMUY2Ngp09chcB4TudbLbzCwJd4AIbGNQXkssylif2XaJj4EibggAAA';
 function vmCard(){return `<div class="vmcard"><img src="${VM_EMB}" alt="VanMaapan emblem" width="54" height="54"><div class="vmt"><b>Biomass, carbon and diversity</b><span>Send your locations to <b>VanMaapan</b>, the forest biomass &amp; carbon estimator: biomass, carbon stock, IVI and diversity, with a full report.</span></div><div class="vmb"><button class="btn p" id="vmSend" type="button">${ic('share')} Send to VanMaapan</button><a class="btn" href="${VM_URL}" target="_blank" rel="noopener">Open VanMaapan ↗</a></div></div>`}
+// photos made smaller for VanMaapan (1400 px, the stamp stays readable)
+async function vmPhotos(locs){const out=[];for(const L of locs)for(const p of (L.photos||[])){const r=await phGet(p.id);if(!r||!r.blob)continue;
+  try{const bm=await createImageBitmap(r.blob),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.85));
+    out.push({file:p.file,loc:L.name,date:p.date,time:p.time,tz:p.tz,lat:p.lat,lon:p.lon,acc:p.acc,alt:p.alt,heading:p.heading,place:p.place||'',w:c.width,h:c.height,buf:await b.arrayBuffer()})}catch(e){}}
+  return out}
 function vmSumCard(L){return `<div class="vmcard"><img src="${VM_EMB}" alt="VanMaapan emblem" width="54" height="54"><div class="vmt"><b>Biomass, carbon and diversity</b><span>Analyse ${esc(L.name)}${db.locs.length>1?`, or several locations together,`:''} in <b>VanMaapan</b>: biomass, carbon stock, IVI and diversity, with a full report.</span></div><div class="vmb"><button class="btn p" id="vmSumGo" type="button">${ic('share')} Send to VanMaapan</button></div></div>`}
 // choose which locations go to VanMaapan (all ticked from Home, this one from a location's Summary)
 function vmChoose(pre){if(!db.locs.length){toast('No locations yet.');return}
@@ -710,19 +703,23 @@ function sendToVM(locs){
   const buf=XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});
   // The data travel inside the link after '#': browsers never send that part to any server.
   let b64='';{const u=new Uint8Array(buf);let bin='';for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));b64=btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-  const url=b64.length<900000?`${VM_URL}#vgname=${encodeURIComponent(name)}&vgdata=${b64}`:VM_URL+'?from=vangananaa#analyse';
+  const viaLink=b64.length<900000;
+  const url=viaLink?`${VM_URL}#vgname=${encodeURIComponent(name)}&vgdata=${b64}`:VM_URL+'?from=vangananaa#analyse';
   let w=null;try{w=window.open(url,'_blank')}catch(e){}
   if(!w&&b64.length<900000){location.href=url;return}
   if(!w){vmFallback(locs,'The browser did not allow VanMaapan to open from here.');return}
-  let sent=false,done=false;const t0=Date.now();
+  let sent=false,done=false,phSent=false;const t0=Date.now();
   const stop=()=>{clearInterval(ping);window.removeEventListener('message',on)};
   const on=e=>{if(e.origin!==VM_ORIGIN)return;const m=e.data||{};
     if(m.type==='vm-ready'&&!sent){sent=true;try{w.postMessage({type:'vg-file',name,buf,n:locs.length},VM_ORIGIN)}catch(x){sent=false}}
-    else if(m.type==='vm-received'){done=true;stop();toast(`VanMaapan received ${locs.length} location${locs.length>1?'s':''}: ${locs.map(L=>L.name).join(', ')}.`)}};
+    else if(m.type==='vm-received'&&!done){done=true;toast(`VanMaapan received ${locs.length} location${locs.length>1?'s':''}: ${locs.map(L=>L.name).join(', ')}.`);
+      if(phCount(locs)&&!phSent){phSent=true;vmPhotos(locs).then(ph=>{if(!ph.length){stop();return}try{w.postMessage({type:'vg-photos',photos:ph},VM_ORIGIN)}catch(x){stop()}})}else stop()}
+    else if(m.type==='vm-photos'){stop();toast(`${m.n} photo${m.n===1?'':'s'} added to VanMaapan.`)}};
   const ping=setInterval(()=>{let closed=false;try{closed=w.closed}catch(x){}
     if(closed&&!done){stop();if(!sent)vmFallback(locs,'VanMaapan was closed before the data arrived.');return}
     try{w.postMessage({type:'vg-hello'},VM_ORIGIN)}catch(x){}
-    if(Date.now()-t0>60000&&!done){stop();vmFallback(locs,'VanMaapan opened, but the data could not be handed over directly (this happens in some installed apps and on iPhone).')}},800);
+    if(Date.now()-t0>60000){stop();if(!done&&!viaLink)vmFallback(locs,'VanMaapan opened, but the data could not be handed over directly (this happens in some installed apps and on iPhone).');
+      else if(phCount(locs)&&!phSent)toast('The photos could not be passed to VanMaapan here. In VanMaapan, tap "Add photos" and choose them from the phone.')}},800);
   window.addEventListener('message',on);toast('Opening VanMaapan…')}
 function citeText(ct,cf){const org='ICAR-Indian Institute of Soil and Water Conservation, Research Centre, Datia',y=CITE_YEAR,dd=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
   const vm=ct==='vm',nm=vm?'VanMaapan':'VanGananaa',ti=vm?'Forest biomass and carbon estimator':'Digital forest and vegetation inventory',Ti=vm?'Forest Biomass and Carbon Estimator':'Digital Forest and Vegetation Inventory';
@@ -860,15 +857,15 @@ function autoElev(L,force){if(num(L.lat)==null||num(L.lon)==null){if(force)toast
   fetch(`https://api.open-meteo.com/v1/elevation?latitude=${num(L.lat)}&longitude=${num(L.lon)}`,{signal:ctl.signal}).then(r=>r.json()).then(j=>{const e=j&&j.elevation&&j.elevation[0];if(e==null||!isFinite(e))throw 0;
     L.elev=Math.round(e);L.elevSrc='DEM';save();if(curL()===L&&view.tab==='details')render();toast(`Elevation ${L.elev} m from the terrain model`)}).catch(()=>{if(force)toast(L.elevSrc==='GPS'?'Terrain model not reachable; GPS height kept.':'Terrain model not reachable here. Type the elevation.')})}
 const elevNote=L=>({GPS:'From phone GPS · edit if needed',DEM:'From terrain model (online) · edit if needed',manual:'Typed in'}[L.elevSrc]||'Fills in with the GPS fix');
-function getGPS(silent){const L=curL();const msg=t=>{const m=$('#gpsMsg');if(m)m.textContent=t};
+function getGPS(silent){const L=curL();permPre('location');const msg=t=>{const m=$('#gpsMsg');if(m)m.textContent=t};
   if(!navigator.geolocation){if(!silent)msg('GPS is not available here; type the values.');return}
   msg('Getting position… stand in the open');navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;L.lat=c.latitude.toFixed(6);L.lon=c.longitude.toFixed(6);L.acc=Math.round(c.accuracy);if(c.altitude!=null&&L.elevSrc!=='manual'){L.elev=Math.round(c.altitude);L.elevSrc='GPS'}save();autoElev(L,false);if(view.tab==='details'&&curL()===L)render();toast(`Position saved (± ${L.acc} m)${c.altitude==null?'. This phone gave no elevation; type it in.':''}`)},
-   e=>{if(e.code===1){msg('Location permission refused. Allow it, or type the values.');permHelp('location',()=>getGPS(false))}else msg('No GPS fix yet; try again in the open or type the values.')},{enableHighAccuracy:true,timeout:25000,maximumAge:0})}
+   e=>{if(e.code===1){msg('Location not allowed. Tap Get GPS to be asked again, or type the values.');permDenied('location',()=>getGPS(false),silent).then(b=>{if(b)msg('Location is blocked for this app. Allow it in the phone settings, or type the values.')})}else msg('No GPS fix yet; try again in the open or type the values.')},{enableHighAccuracy:true,timeout:25000,maximumAge:0})}
 function compass(){const L=curL();let last=null;const d=sheet(`<h3>Compass</h3><p class="muted">Stand on the slope facing downhill. Hold the phone flat, top edge pointing ahead.</p><div class="serif" id="hd" style="font-size:40px;font-weight:700;text-align:center;padding:14px">…</div><div class="foot"><button class="btn p" id="useH" type="button">Use this heading</button><button class="btn" id="cx" type="button">Cancel</button></div>`,()=>stop());
   const on=e=>{let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?(360-e.alpha)%360:null);if(h==null)return;last=Math.round(h);$('#hd').textContent=`${last}° ${ASP[Math.round(last/45)%8]}`};
   const stop=()=>{removeEventListener('deviceorientationabsolute',on);removeEventListener('deviceorientation',on)};
   const start=()=>{addEventListener('deviceorientationabsolute',on);addEventListener('deviceorientation',on);setTimeout(()=>{if(last==null&&$('#hd'))$('#hd').innerHTML='<span style="font-size:16px;font-weight:400">No compass reading on this device. Tap the rose or type the aspect instead.</span>'},3000)};
-  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(r=>r==='granted'?start():($('#hd').textContent='Compass permission refused.',permHelp('motion'))).catch(()=>$('#hd').textContent='Compass not available here.');else start();
+  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')(()=>{const t0=Date.now();return DeviceOrientationEvent.requestPermission().then(r=>r==='granted'?start():($('#hd').textContent='Compass not allowed.',Date.now()-t0<350&&permHelp('motion')))})().catch(()=>$('#hd').textContent='Compass not available here.');else start();
   $('#useH').onclick=()=>{if(last!=null){L.aspDeg=last;L.aspect=ASP[Math.round(last/45)%8];save()}stop();d.close();render()};$('#cx').onclick=()=>{stop();d.close()}}
 
 // ---------- trees ----------
