@@ -7,9 +7,9 @@
 // • Field records are kept in the phone's browser storage, not here, so updates never touch them.
 // • Requests to Google (usage count, Drive backup, sign-in) are not intercepted.
 // =============================================================
-const VERSION = '3afc843ae1';
+const VERSION = '0fd717a9c2';
 const APP = 'vg-app-' + VERSION;
-const PRECACHE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const PRECACHE = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(APP).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))));
@@ -43,6 +43,15 @@ self.addEventListener('fetch', (e) => {
       } catch (err) {
         return saved || Response.error();
       }
+    })());
+    return;
+  }
+
+  if (url.pathname.endsWith('/config.js')) { // settings file: always the newest when online
+    e.respondWith((async () => {
+      const c = await caches.open(APP);
+      try { const r = await Promise.race([fetch(req, { cache: 'no-cache' }), timeout(4000)]); if (r && r.ok) { c.put('config.js', r.clone()); return r; } } catch (err) { /* offline */ }
+      return (await c.match('config.js')) || new Response('', { headers: { 'Content-Type': 'text/javascript' } });
     })());
     return;
   }
